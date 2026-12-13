@@ -101,6 +101,15 @@
   .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
   .stats div { background: #262a36; border-radius: 8px; padding: 8px 4px; }
   .stats b { display: block; font-size: 20px; }
+  #connBtn.warn { border-color: var(--accent); color: var(--accent); }
+  #connBtn.ok { border-color: var(--left); }
+  #midiDot { cursor: pointer; }
+  #conn .steps { padding-left: 22px; line-height: 1.5; font-size: 14px; }
+  #conn .steps li { margin: 8px 0; }
+  #conn details { background: #262a36; border-radius: 8px; padding: 10px 12px; line-height: 1.5; }
+  #conn summary { cursor: pointer; font-weight: 600; }
+  #conn ul { padding-left: 18px; margin: 8px 0 0; }
+  #connState { margin: 12px 0 4px; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; }
   #songList h3 { font-size: 13px; color: var(--accent); margin: 18px 0 4px; font-weight: 600; }
   #songList button.song { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; margin: 3px 0; padding: 9px 12px; }
   #songList .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -120,6 +129,7 @@
     <input type="file" id="file" accept=".mid,.midi,.mxl,.musicxml,.xml,audio/midi" hidden>
     <button id="songsBtn" title="Kies je liedjesmap en open een liedje">🎵<span class="t"> Liedjes</span></button>
     <button id="demoBtn">Demo</button>
+    <button id="connBtn" title="Piano aansluiten – hulp en status">🔌<span class="t"> Piano</span></button>
     <button id="libBtn" title="Je stukken en oefenlog">📚<span class="t"> Mijn stukken</span></button>
     <button id="flipBtn" title="Draai het hele scherm om – handig als je laptop ondersteboven staat">🙃<span class="t"> Omdraaien</span></button>
     <a id="fbBtn" href="https://github.com/DylanEhv/piano-oefenen/issues/new" target="_blank" rel="noopener" title="Iets kapot, onhandig of een idee? Laat het weten (GitHub-account nodig)">💬<span class="t"> Feedback</span></a>
@@ -214,6 +224,29 @@
   <div id="drop">Laat los om te laden</div>
   <div id="toast"></div>
 </main>
+<div id="conn" class="modal"><div class="panel" style="max-width:640px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <h2>🔌 Piano aansluiten</h2><button id="connClose">Sluiten</button>
+  </div>
+  <div id="connState"></div>
+  <ol class="steps">
+    <li><b>Kabel.</b> De meeste keyboards hebben een vierkante <b>USB-B-poort</b> („USB to Host”), zoals een printer. Gebruik een USB-B-kabel; heeft je laptop alleen USB-C, dan een <b>USB-B naar USB-C</b>-kabel of een adapter.</li>
+    <li><b>Keyboard aanzetten</b> en de kabel in je laptop steken. Je hoeft niets te installeren.</li>
+    <li>Gebruik <b>Chrome, Edge of Brave</b> en klik op <b>Toestaan</b> als er om MIDI-toegang wordt gevraagd.</li>
+    <li>Speel een toets: licht hij op in de app, dan werkt het. Het bolletje bij de instellingen wordt groen.</li>
+  </ol>
+  <details><summary>Werkt het niet?</summary>
+    <ul>
+      <li><b>Per ongeluk „Blokkeren” geklikt?</b> Klik op het slotje links in de adresbalk → <i>MIDI-apparaten</i> → <i>Toestaan</i>, en herlaad de pagina.</li>
+      <li><b>Keyboard stond nog uit</b> toen de app opende? Zet hem aan en herlaad de pagina.</li>
+      <li><b>Andere kabel proberen:</b> sommige USB-kabels laden alleen op en sturen geen gegevens.</li>
+      <li><b>Ronde 5-pins MIDI-poorten</b> in plaats van USB? Dan heb je een <b>USB-MIDI-kabel</b> nodig (ongeveer € 15).</li>
+      <li><b>Android-telefoon of -tablet:</b> dezelfde kabel plus een <b>USB-OTG-adapter</b> (USB-C naar USB-A), en open de app in Chrome.</li>
+      <li><b>iPhone of iPad:</b> Apple ondersteunt geen MIDI in de browser. Je kunt wel liedjes bekijken en beluisteren en op het keyboard op het scherm tikken.</li>
+    </ul>
+  </details>
+  <p style="color:var(--muted);margin-bottom:0">Geen piano bij de hand? Tik of klik op het keyboard onderin, of gebruik je computertoetsenbord.</p>
+</div></div>
 <div id="songs" class="modal"><div class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
     <h2>🎵 Mijn liedjes</h2>
@@ -675,22 +708,24 @@ function judge(p, ms, g) {
   if (g) g.floated = true;
   floaters.push({ p, txt: a > 40 ? `${txt} · ${ms < 0 ? 'vroeg' : 'laat'}` : txt, col, t: performance.now() });
 }
+const T_ON = '#3ccf8e', T_EARLY = '#ffd54a', T_LATE = '#ff5a5a';
 function waitJudge(p, ms, g) {
   run.deltas.push(ms);
   if (g && g.floated) return;
   if (g) g.floated = true;
   const a = Math.abs(ms);
   const amt = a >= 1000 ? (a / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + ' s' : Math.round(a / 10) * 10 + ' ms';
-  const [txt, col] = a <= 60 ? ['Op tijd', '#ffd54a'] : a <= 150 ? [`Bijna · ${ms < 0 ? 'vroeg' : 'laat'}`, '#3ccf8e']
-    : [`${ms < 0 ? 'Te vroeg' : 'Te laat'} · ${amt}`, ms < 0 ? '#c08bff' : '#4f9cff'];
+  // groen = op tijd, geel = te vroeg, rood = te laat
+  const col = a <= 60 ? T_ON : ms < 0 ? T_EARLY : T_LATE;
+  const txt = a <= 60 ? 'Op tijd' : a <= 150 ? `Bijna · ${ms < 0 ? 'vroeg' : 'laat'}` : `${ms < 0 ? 'Te vroeg' : 'Te laat'} · ${amt}`;
   floaters.push({ p, txt, col, t: performance.now() });
 }
 function histHTML(deltas) {
   const bins = Array(21).fill(0);
   for (const m of deltas) bins[Math.max(0, Math.min(20, Math.round(m / 20) + 10))]++;
   const mx = Math.max(1, ...bins);
-  return `<div id="resHist">${bins.map((n, i) => { const c = Math.abs(i - 10) * 20; const col = c <= 40 ? '#ffd54a' : c <= 90 ? '#3ccf8e' : '#4f9cff'; return `<div style="height:${Math.max(1, 70 * n / mx)}px;background:${col}" title="${(i - 10) * 20} ms: ${n}"></div>`; }).join('')}</div>
-    <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px"><span>← te vroeg</span><span>op tijd</span><span>te laat →</span></div>`;
+  return `<div id="resHist">${bins.map((n, i) => { const m = (i - 10) * 20; const col = Math.abs(m) <= 60 ? T_ON : m < 0 ? T_EARLY : T_LATE; return `<div style="height:${Math.max(1, 70 * n / mx)}px;background:${col}" title="${(i - 10) * 20} ms: ${n}"></div>`; }).join('')}</div>
+    <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px"><span style="color:${T_EARLY}">← te vroeg</span><span style="color:${T_ON}">op tijd</span><span style="color:${T_LATE}">te laat →</span></div>`;
 }
 function runResult() {
   const play = S.mode === 'play';
@@ -915,14 +950,46 @@ function refreshMidi() {
   const dot = $('midiDot');
   dot.classList.toggle('ok', ins.length > 0);
   dot.title = ins.length ? 'Verbonden: ' + ins.map(i => i.name).join(', ') : 'Geen MIDI-apparaat gevonden – sluit je piano aan via USB';
+  setConn(ins.length ? 'ok' : 'none', ins.map(i => i.name));
 }
+/* ---- status van de pianoverbinding + hulpvenster ---- */
+let connState = 'checking', connNames = [];
+function setConn(st, names = []) {
+  const was = connState; connState = st; connNames = names;
+  const b = $('connBtn'); b.classList.toggle('ok', st === 'ok'); b.classList.toggle('warn', st !== 'ok' && st !== 'checking');
+  b.title = st === 'ok' ? 'Verbonden: ' + names.join(', ') : 'Geen piano gevonden – klik voor hulp bij aansluiten';
+  const el = $('connState');
+  const [txt, bg] = {
+    ok: ['✅ Verbonden met ' + names.join(', ') + '. Speel een toets om te testen.', 'rgba(60,207,142,.18)'],
+    none: ['⏳ Nog geen piano gevonden. Volg de stappen hieronder – de app ziet je piano vanzelf zodra hij aangesloten is.', 'rgba(255,181,71,.15)'],
+    denied: ['🚫 De browser heeft MIDI-toegang geblokkeerd. Zie „Werkt het niet?” → Blokkeren.', 'rgba(255,90,90,.18)'],
+    nosupport: ['🚫 Deze browser kan geen piano aansluiten. Gebruik Chrome, Edge of Brave op een computer of Android-toestel.', 'rgba(255,90,90,.18)'],
+    checking: ['…', 'transparent'],
+  }[st];
+  el.textContent = txt; el.style.background = bg;
+  if (st === 'ok' && was !== 'ok' && was !== 'checking') {
+    toast('🎹 Piano gevonden: ' + names.join(', '));
+    if ($('conn').classList.contains('show')) setTimeout(() => $('conn').classList.remove('show'), 2500);
+  }
+}
+const showConn = () => { $('conn').classList.add('show'); try { localStorage.setItem('connHelpSeen', '1'); } catch (e) {} };
+$('connBtn').onclick = showConn;
+$('midiDot').onclick = showConn;
+$('connClose').onclick = () => $('conn').classList.remove('show');
+$('conn').onclick = e => { if (e.target.id === 'conn') $('conn').classList.remove('show'); };
 if (navigator.requestMIDIAccess) {
   navigator.requestMIDIAccess({ sysex: false }).then(m => { midiAccess = m; refreshMidi(); m.onstatechange = refreshMidi; })
-    .catch(err => { $('midiDot').title = 'MIDI-toegang geweigerd: ' + err.message; });
+    .catch(err => { $('midiDot').title = 'MIDI-toegang geweigerd: ' + err.message; setConn('denied'); });
 } else {
   $('midiDot').title = 'Deze browser ondersteunt geen Web MIDI – gebruik Chrome of Edge';
   $('midiDot').style.background = '#ff5a5a';
+  setConn('nosupport');
 }
+// eerste keer zonder piano: laat de hulp vanzelf zien
+setTimeout(() => {
+  let seen = false; try { seen = !!localStorage.getItem('connHelpSeen'); } catch (e) {}
+  if (connState !== 'ok' && !seen && !document.querySelector('.modal.show')) showConn();
+}, 4000);
 
 /* ---------------- computertoetsenbord als reserve ---------------- */
 const KB = 'awsedftgyhujkolp;\''; let kbBase = 60; const kbDown = new Set();
