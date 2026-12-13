@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <title>Piano oefenen – vallende noten</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1e27">
+<meta name="description" content="Oefen piano met vallende noten, bladmuziek met vingerzetting en noten lezen. Sluit je keyboard aan via USB.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Piano">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
   :root {
     --bg: #12141a; --panel: #1b1e27; --line: #2c3040; --text: #e6e8ef; --muted: #8b90a3;
@@ -891,6 +900,8 @@ function onMidiMessage(e) {
   else if (type === 0xB0 && a === 64) { userPedal = b >= 64; pedalChanged(); }
 }
 addEventListener('pagehide', () => panic());
+// installeerbaar en offline bruikbaar (alleen op de website, niet als los bestand)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('beforeunload', () => panic());
 function refreshMidi() {
   const inSel = $('inSel'), outSel = $('outSel');

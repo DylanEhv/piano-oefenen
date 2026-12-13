@@ -5,6 +5,8 @@ Sluit je piano via USB aan en speel mee.
 
 **Openen:** de link van deze site in **Chrome, Edge of Brave** op een computer of Android-telefoon/tablet (piano via USB-OTG-adapter). Op iPhone/iPad werkt de app zonder piano: tik op het keyboard op het scherm (Apple ondersteunt geen MIDI in de browser).
 
+**Als app installeren:** iPhone: Safari → deel-icoon → *Zet op beginscherm*. Android: ⋮-menu → *App installeren*. Laptop: installeer-icoontje rechts in de adresbalk. Daarna werkt hij ook zonder internet.
+
 ## Wat het kan
 - MIDI- en MusicXML-bestanden (.mid, .mxl, .musicxml) openen. Bijvoorbeeld exporteren uit het gratis programma MuseScore Studio.
 - 🎵 Liedjes: kies je liedjesmap; submappen worden groepen (bijv. niveaus). Chrome en Edge onthouden de map.
