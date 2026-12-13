@@ -793,15 +793,24 @@ let midiAccess = null;
 function outPort() { return S.output !== 'synth' && S.output !== 'none' && midiAccess ? midiAccess.outputs.get(S.output) : null; }
 function soundOn(p, vel) {
   if (S.output === 'none') return;
-  const o = outPort(); if (o) o.send([0x90, p, vel]); else synthOn(p, vel);
+  const o = outPort();
+  if (o) { if (outOn.has(p)) o.send([0x80, p, 0]); o.send([0x90, p, vel]); outOn.add(p); } else synthOn(p, vel);
+}
+const outOn = new Set();   // noten die nu op de piano (MIDI-uitgang) klinken
+// alles stil op de piano: ook bij orgel/strijkers, die anders blijven doorklinken
+function panic(o = outPort()) {
+  if (o) { for (const p of outOn) o.send([0x80, p, 0]); o.send([0xB0, 64, 0]); o.send([0xB0, 123, 0]); o.send([0xB0, 120, 0]); }
+  outOn.clear();
+  for (const p of [...voices.keys()]) synthOff(p);
 }
 function soundOff(p) {
-  const o = outPort(); if (o) o.send([0x80, p, 0]);
+  const o = outPort(); if (o) o.send([0x80, p, 0]); outOn.delete(p);
   synthOff(p);
 }
 function allAutoOff() {
   for (const p of autoActive.keys()) soundOff(p); autoActive.clear();
   for (const p of sustained) soundOff(p); sustained.clear();
+  panic();
 }
 // pedaal: losgelaten noten blijven klinken zolang het pedaal (jouw pedaal of dat uit het bestand) ingedrukt is
 const sustainOn = () => userPedal || (filePedal && (S.mode === 'listen' || S.other));
@@ -829,6 +838,8 @@ function onMidiMessage(e) {
   else if (type === 0x80 || (type === 0x90 && b === 0)) noteOff(a);
   else if (type === 0xB0 && a === 64) { userPedal = b >= 64; pedalChanged(); }
 }
+addEventListener('pagehide', () => panic());
+addEventListener('beforeunload', () => panic());
 function refreshMidi() {
   const inSel = $('inSel'), outSel = $('outSel');
   const ins = [...midiAccess.inputs.values()], outs = [...midiAccess.outputs.values()];
