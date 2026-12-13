@@ -869,6 +869,10 @@ function noteOn(p, vel = 100, ts = performance.now()) {
       return;
     }
   }
+  // opnieuw aanslaan binnen een lange noot die je al goed had: blijft groen, telt niet als fout
+  for (let i = gIdx - 1; i >= 0 && groups[i].time > t - 30; i--) {
+    for (const n of groups[i].notes) if (n.disp === p && n.hit && t <= n.end + 0.05 * k) { heldState.set(p, 'good'); return; }
+  }
   bad++; addStat('bad', 1); run.fout++; barErrAt(playhead); lastBad = { p, t: performance.now() }; heldState.set(p, 'bad'); badBar.set(p, Math.max(0, playhead));
   flash.set(p, { color: '#ff5a5a', until: performance.now() + 350 });
 }
