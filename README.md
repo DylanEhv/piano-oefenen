@@ -15,6 +15,7 @@ Sluit je piano via USB aan en speel mee.
 - Bedienen vanaf je keyboard: speel een toets om te starten; de twee laagste toetsen samen = pauze/verder. In liedjes zonder pedaal is het pedaal je start/pauze-knop.
 - *Doorspelen* met timing-oordeel en een rang aan het eind.
 - Per hand oefenen, tempo, maten herhalen, automatisch sneller worden.
+- Te grote akkoorden? Kies *binnen een kwint* of *alleen melodie + bas*; de app speelt de rest mee.
 - Bladmuziek met vingerzetting, of alleen bladmuziek om echt te leren lezen.
 - 🎴 Noten lezen: flitskaarten die je op je piano beantwoordt.
 - Pedaal, metronoom, aftellen en kalibratie van de vertraging.

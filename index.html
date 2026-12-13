@@ -161,6 +161,11 @@
       <option value="auto">Indeling: per spoor</option>
       <option value="split">Indeling: splitpunt C4</option>
     </select>
+    <select id="simpSel" title="Te grote akkoorden? Laat noten weg die je niet hoeft te spelen (de app speelt ze mee als 'andere hand hoorbaar' aan staat)">
+      <option value="all">Akkoorden: alle noten</option>
+      <option value="span">Akkoorden: binnen een kwint</option>
+      <option value="melody">Alleen melodie + bas</option>
+    </select>
     <label class="chk" title="Wissel links en rechts"><input type="checkbox" id="swapChk">wissel</label>
     <label class="chk" title="Laat de andere hand meeklinken"><input type="checkbox" id="otherChk">andere hand hoorbaar</label>
   </div>
@@ -325,7 +330,7 @@ const S = Object.assign({
   mode: 'wait', hand: 'both', assign: 'auto', swap: false, other: true,
   tempo: 70, loop: false, loopA: 1, loopB: 4, octave: 0, fold: true, look: 3,
   input: 'all', output: 'synth',
-  countIn: true, metro: false, autoTempo: false, tempoTarget: 100, adv: false, advN: 3, offset: 0, view: 'both', flip: false, keys: 61, waitTiming: false
+  countIn: true, metro: false, autoTempo: false, tempoTarget: 100, adv: false, advN: 3, offset: 0, view: 'both', flip: false, keys: 61, waitTiming: false, simp: 'all'
 }, JSON.parse(localStorage.getItem('pianoOefenen') || '{}'));
 [LOW, HIGH] = KEYRANGES[S.keys] || KEYRANGES[61];
 function save() {
@@ -542,10 +547,32 @@ function applyOctave() {
   buildGroups();
 }
 
-const practiced = n => S.hand === 'both' || n.hand === S.hand;
+const practiced = n => (S.hand === 'both' || n.hand === S.hand) && !n.easy;
+// vereenvoudigen: per hand en per aanslag alleen de noten die binnen bereik liggen
+// (rechts gemeten vanaf de bovenste noot = melodie, links vanaf de onderste = bas)
+function applySimplify() {
+  for (const n of song.notes) n.easy = false;
+  if (S.simp === 'all') return;
+  const maxSpan = S.simp === 'span' ? 7 : 0;
+  for (const hand of ['L', 'R']) {
+    const ns = song.notes.filter(n => n.hand === hand && !n.out).sort((a, b) => a.start - b.start);
+    for (let i = 0; i < ns.length;) {
+      let j = i; while (j < ns.length && ns[j].start - ns[i].start < 0.045) j++;
+      const chord = ns.slice(i, j), ref = hand === 'R' ? Math.max(...chord.map(n => n.disp)) : Math.min(...chord.map(n => n.disp));
+      let keptRef = false;
+      for (const n of chord) {
+        const d = Math.abs(n.disp - ref);
+        if (d === 0 && !keptRef) { keptRef = true; continue; }
+        if (d === 0 || d > maxSpan) n.easy = true;
+      }
+      i = j;
+    }
+  }
+}
 function buildGroups() {
   groups = [];
   if (!song) return;
+  applySimplify();
   for (const n of song.notes) {
     if (!practiced(n) || n.out) continue;
     const g = groups[groups.length - 1];
@@ -1913,7 +1940,7 @@ seg('handSeg', 'hand', () => { allAutoOff(); buildGroups(); jumpTo(playhead, Mat
 function syncUI() {
   for (const [id, key] of [['modeSeg', 'mode'], ['handSeg', 'hand']])
     $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key]));
-  $('assignSel').value = S.assign; $('swapChk').checked = S.swap; $('otherChk').checked = S.other;
+  $('assignSel').value = S.assign; $('simpSel').value = S.simp; $('swapChk').checked = S.swap; $('otherChk').checked = S.other;
   $('tempo').value = S.tempo; $('tempoVal').textContent = S.tempo + '%';
   $('loopChk').checked = S.loop; $('loopA').value = S.loopA; $('loopB').value = S.loopB;
   $('octVal').textContent = (S.octave > 0 ? '+' : '') + S.octave; $('foldChk').checked = S.fold;
@@ -1922,6 +1949,7 @@ function syncUI() {
   $('autoTempoChk').checked = S.autoTempo; $('tempoTarget').value = S.tempoTarget;
   $('advChk').checked = S.adv; $('advN').value = S.advN;
 }
+$('simpSel').onchange = e => { S.simp = e.target.value; save(); allAutoOff(); buildGroups(); };
 $('assignSel').onchange = e => { S.assign = e.target.value; save(); assignHands(); buildGroups(); refreshHandStatus(); };
 $('swapChk').onchange = e => { S.swap = e.target.checked; save(); assignHands(); buildGroups(); refreshHandStatus(); };
 function refreshHandStatus() { if (song) setStatus(statusBase.replace(/<br>.*$/, '<br>' + describeHands())); }
