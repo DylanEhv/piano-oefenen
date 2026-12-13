@@ -877,7 +877,8 @@ function noteOn(p, vel = 100, ts = performance.now()) {
   if (!waiting) t += (ts - last) / 1000 * k;      // precieze tijd van de aanslag
   t -= (S.offset || 0) / 1000 * k;                  // kalibratie-correctie
   const win = (S.mode === 'wait' ? 0.45 : 0.22) * k;
-  for (let i = gIdx; i < Math.min(gIdx + 2, groups.length); i++) {
+  // Wacht op mij: alleen de noot die nu aan de beurt is telt; een latere noot vooruit spelen is fout
+  for (let i = gIdx; i < Math.min(gIdx + (S.mode === 'wait' ? 1 : 2), groups.length); i++) {
     const g = groups[i];
     if (Math.abs(g.time - t) > win && !(S.mode === 'wait' && i === gIdx && waiting)) continue;
     if (g.pitches.has(p) && !g.hit.has(p)) {
