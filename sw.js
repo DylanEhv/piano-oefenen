@@ -1,6 +1,6 @@
 // Offline-ondersteuning: eerst het netwerk (zodat je altijd de nieuwste versie krijgt),
 // zonder internet de laatst bewaarde versie.
-const CACHE = 'piano-oefenen-v3';
+const CACHE = 'piano-oefenen-v4';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 

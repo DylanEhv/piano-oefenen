@@ -344,6 +344,7 @@ const held = new Set();         // toetsen die je nu indrukt
 const flash = new Map();        // pitch -> {color, until}
 let good = 0, bad = 0, missed = 0;
 let waitStart = 0, lastBad = null;
+const heldAt = new Map(), badBar = new Map();   // wanneer een toets is ingedrukt; waar hij als fout telde
 const heldState = new Map();   // per ingedrukte toets: 'good', 'bad' of 'free' (niets te spelen)
 const HELD_COL = { good: '#3ccf8e', bad: '#ff5a5a', free: '#9aa0b4' };
 let beatIdx = 0, countUntil = -Infinity;          // metronoom / aftellen
@@ -618,7 +619,10 @@ function update(dt) {
   if (S.mode === 'listen') {
     waiting = false;
   } else if (S.mode === 'wait') {
-    if (g && next >= g.time && !complete(g)) { next = Math.max(playhead, g.time); if (!waiting) waitStart = performance.now(); waiting = true; }
+    if (g && next >= g.time && !complete(g)) {
+      next = Math.max(playhead, g.time);
+      if (!waiting) { waitStart = performance.now(); waiting = true; adoptHeld(g); }
+    }
     else waiting = false;
   } else {
     const late = (0.25 + Math.max(0, S.offset) / 1000) * S.tempo / 100;
@@ -711,6 +715,19 @@ function judge(p, ms, g) {
   floaters.push({ p, txt: a > 40 ? `${txt} · ${ms < 0 ? 'vroeg' : 'laat'}` : txt, col, t: performance.now() });
 }
 const T_ON = '#3ccf8e', T_EARLY = '#ffd54a', T_LATE = '#ff5a5a';
+// Wacht op mij: hield je de juiste toets al (net te vroeg) ingedrukt toen de noot de lijn bereikte? Dan telt hij alsnog als goed.
+function adoptHeld(g) {
+  const now = performance.now(), k = S.tempo / 100;
+  for (const p of g.pitches) {
+    if (g.hit.has(p) || !held.has(p) || now - heldAt.get(p) > 1500 / k) continue;
+    if (badBar.has(p)) { bad--; run.fout--; addStat('bad', -1); barErrAt(badBar.get(p), -1); badBar.delete(p); }
+    g.hit.add(p); good++; addStat('good', 1); run.goed++; heldState.set(p, 'good');
+    for (const n of g.notes) if (n.disp === p) n.hit = true;
+    flash.set(p, { color: '#3ccf8e', until: now + 250 });
+    if (S.waitTiming) waitJudge(p, -(now - heldAt.get(p)) - (S.offset || 0), g);
+  }
+  if (complete(g)) { gIdx++; while (groups[gIdx] && complete(groups[gIdx])) gIdx++; waiting = false; }
+}
 function waitJudge(p, ms, g) {
   run.deltas.push(ms);
   if (g && g.floated) return;
@@ -813,7 +830,7 @@ function noteOn(p, vel = 100, ts = performance.now()) {
     const k = Object.keys(KEYRANGES).map(Number).find(k => p >= KEYRANGES[k][0] && p <= KEYRANGES[k][1]);
     if (k && k !== S.keys) { setKeys(k); toast(`Je keyboard heeft meer toetsen – ingesteld op ${k} toetsen`); }
   }
-  held.add(p); heldState.set(p, 'free');
+  held.add(p); heldState.set(p, 'free'); heldAt.set(p, performance.now()); badBar.delete(p);
   if (fcOpen()) { fcAnswer(p); return; }
   if (cal.active) { cal.taps.push(ts); flash.set(p, { color: '#ffb547', until: performance.now() + 120 }); return; }
   // bediening vanaf het keyboard: laagste twee toetsen samen = pauze/verder, elke andere toets = starten
@@ -852,10 +869,10 @@ function noteOn(p, vel = 100, ts = performance.now()) {
       return;
     }
   }
-  bad++; addStat('bad', 1); run.fout++; barErrAt(playhead); lastBad = { p, t: performance.now() }; heldState.set(p, 'bad');
+  bad++; addStat('bad', 1); run.fout++; barErrAt(playhead); lastBad = { p, t: performance.now() }; heldState.set(p, 'bad'); badBar.set(p, Math.max(0, playhead));
   flash.set(p, { color: '#ff5a5a', until: performance.now() + 350 });
 }
-function noteOff(p) { held.delete(p); heldState.delete(p); }
+function noteOff(p) { held.delete(p); heldState.delete(p); heldAt.delete(p); badBar.delete(p); }
 
 /* ---------------- geluid: synth of MIDI-uitgang ---------------- */
 let ac = null, master = null;
