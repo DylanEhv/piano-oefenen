@@ -12,7 +12,7 @@ Sluit je piano via USB aan en speel mee.
 - 🎵 Liedjes: kies je liedjesmap; submappen worden groepen (bijv. niveaus). Chrome en Edge onthouden de map.
 - Werkt met 49, 61, 76 en 88 toetsen (stelt zichzelf bij als je een lagere of hogere toets speelt).
 - *Wacht op mij*: de muziek wacht tot je de goede noot speelt. Zet *timing tonen* aan om per noot te zien of je te vroeg of te laat was.
-- Bedienen vanaf je keyboard: speel een toets om te starten; de twee laagste toetsen samen = pauze/verder. In liedjes zonder pedaal is het pedaal je start/pauze-knop.
+- Bedienen vanaf je keyboard: speel een toets om te starten; de twee laagste toetsen samen = pauze/verder. In liedjes zonder pedaal: pedaal kort = start/pauze, 1 s vasthouden = terug naar het begin.
 - *Doorspelen* met timing-oordeel en een rang aan het eind.
 - Per hand oefenen, tempo, maten herhalen, automatisch sneller worden.
 - Te grote akkoorden? Kies *binnen een kwint* of *alleen melodie + bas*; de app speelt de rest mee.
