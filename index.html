@@ -955,12 +955,24 @@ function onMidiMessage(e) {
   const [st, a, b] = e.data, type = st & 0xF0;
   if (type === 0x90 && b > 0) noteOn(a, b, e.timeStamp || performance.now());
   else if (type === 0x80 || (type === 0x90 && b === 0)) noteOff(a);
-  else if (type === 0xB0 && a === 64) { userPedal = b >= 64; pedalChanged(); }
+  else if (type === 0xB0 && a === 64) pedalInput(b >= 64);
 }
 addEventListener('pagehide', () => panic());
 // installeerbaar en offline bruikbaar (alleen op de website, niet als los bestand)
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('beforeunload', () => panic());
+// pedaal: in een liedje zonder pedaal is het je start/pauze-knop, anders gewoon sustain
+const pedalIsControl = () => !!(song && !(song.pedSegs && song.pedSegs.length) && S.mode !== 'listen');
+function pedalInput(down) {
+  if (pedalIsControl() && !cal.active && !fcOpen()) {
+    if (down && !userPedal) {
+      if ($('res').classList.contains('show')) $('res').classList.remove('show');
+      else if (!document.querySelector('.modal.show')) { playing ? pause() : play(); toast(playing ? '▶ verder (pedaal)' : '⏸ pauze (pedaal)'); }
+    }
+    userPedal = down; return;        // geen sustain in de app
+  }
+  userPedal = down; pedalChanged();
+}
 function refreshMidi() {
   const inSel = $('inSel'), outSel = $('outSel');
   const ins = [...midiAccess.inputs.values()], outs = [...midiAccess.outputs.values()];
@@ -1187,7 +1199,7 @@ function draw() {
   // starten vanaf het keyboard
   if (song && !playing && !cal.active) {
     const hasMidi = !!(midiAccess && midiAccess.inputs.size);
-    const t1 = hasMidi ? '▶ Speel een toets om te beginnen' : '▶ Speel of tik een toets om te beginnen', t2 = hasMidi ? `pauze / verder: ${nn(LOW)} + ${nn(LOW + 1)} tegelijk (de twee laagste toetsen)` : 'of druk op ▶ bovenaan';
+    const t1 = hasMidi ? '▶ Speel een toets om te beginnen' : '▶ Speel of tik een toets om te beginnen', t2 = hasMidi ? (pedalIsControl() ? `pauze / verder: trap het pedaal, of ${nn(LOW)} + ${nn(LOW + 1)} tegelijk` : `pauze / verder: ${nn(LOW)} + ${nn(LOW + 1)} tegelijk (de twee laagste toetsen)`) : 'of druk op ▶ bovenaan';
     ctx.font = '600 20px sans-serif'; const tw = Math.max(ctx.measureText(t1).width, 330);
     const cy = (sheetOn && S.view === 'sheet') ? kbTop - 70 : (fallTop + kbTop) / 2;
     ctx.fillStyle = 'rgba(0,0,0,.65)'; rr(W / 2 - tw / 2 - 20, cy - 30, tw + 40, 62, 10); ctx.fill();
@@ -1241,7 +1253,7 @@ function draw() {
     }
   }
   // pedaal-indicator
-  if (userPedal) {
+  if (userPedal && !pedalIsControl()) {
     ctx.font = '600 13px sans-serif'; ctx.fillStyle = '#ffb547'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
     ctx.fillText('▼ pedaal', W - 14, kbTop - 8); ctx.textAlign = 'left';
   }
