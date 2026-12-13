@@ -7,6 +7,8 @@ Sluit je piano via USB aan en speel mee.
 
 ## Wat het kan
 - MIDI- en MusicXML-bestanden (.mid, .mxl, .musicxml) openen. Bijvoorbeeld exporteren uit het gratis programma MuseScore Studio.
+- 🎵 Liedjes: kies je liedjesmap; submappen worden groepen (bijv. niveaus). Chrome en Edge onthouden de map.
+- Werkt met 49, 61, 76 en 88 toetsen (stelt zichzelf bij als je een lagere of hogere toets speelt).
 - *Wacht op mij*: de muziek wacht tot je de goede noot speelt.
 - *Doorspelen* met timing-oordeel en een rang aan het eind.
 - Per hand oefenen, tempo, maten herhalen, automatisch sneller worden.
