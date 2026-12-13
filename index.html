@@ -270,7 +270,7 @@ const autoHand = new Map();     // pitch -> 'L' / 'R' (voor toetskleur bij luist
 const held = new Set();         // toetsen die je nu indrukt
 const flash = new Map();        // pitch -> {color, until}
 let good = 0, bad = 0, missed = 0;
-let waitStart = 0;
+let waitStart = 0, lastBad = null;
 let beatIdx = 0, countUntil = -Infinity;          // metronoom / aftellen
 let userPedal = false, filePedal = false, pedIdx = 0;
 const sustained = new Set();                       // noten die door het pedaal doorklinken
@@ -725,6 +725,17 @@ function noteOn(p, vel = 100, ts = performance.now()) {
   held.add(p);
   if (fcOpen()) { fcAnswer(p); return; }
   if (cal.active) { cal.taps.push(ts); flash.set(p, { color: '#ffb547', until: performance.now() + 120 }); return; }
+  // bediening vanaf het keyboard: laagste twee toetsen samen = pauze/verder, elke andere toets = starten
+  if (song && held.has(LOW) && held.has(LOW + 1)) {
+    if (lastBad && performance.now() - lastBad.t < 600 && lastBad.p <= LOW + 1) { bad--; run.fout--; addStat('bad', -1); }
+    lastBad = null;
+    if (document.querySelector('.modal.show')) return;
+    playing ? pause() : play(); toast(playing ? '▶ verder' : '⏸ pauze'); return;
+  }
+  if (song && !playing && p > LOW + 1) {
+    if ($('res').classList.contains('show')) { $('res').classList.remove('show'); return; }
+    if (!document.querySelector('.modal.show')) { play(); return; }
+  }
   if (!song || !playing || S.mode === 'listen') { flash.set(p, { color: '#ffffff55', until: performance.now() + 120 }); return; }
   const k = S.tempo / 100;
   let t = playhead;
@@ -743,7 +754,7 @@ function noteOn(p, vel = 100, ts = performance.now()) {
       return;
     }
   }
-  bad++; addStat('bad', 1); run.fout++; barErrAt(playhead);
+  bad++; addStat('bad', 1); run.fout++; barErrAt(playhead); lastBad = { p, t: performance.now() };
   flash.set(p, { color: '#ff5a5a', until: performance.now() + 350 });
 }
 function noteOff(p) { held.delete(p); }
@@ -991,6 +1002,16 @@ function draw() {
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(k.x + k.w / 2, cy, r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(r * 1.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(n.finger, k.x + k.w / 2, cy + 0.5); ctx.textAlign = 'left';
+  }
+  // starten vanaf het keyboard
+  if (song && !playing && !cal.active) {
+    const t1 = '▶ Speel een toets om te beginnen', t2 = `pauze / verder: ${nn(LOW)} + ${nn(LOW + 1)} tegelijk (de twee laagste toetsen)`;
+    ctx.font = '600 20px sans-serif'; const tw = Math.max(ctx.measureText(t1).width, 330);
+    const cy = (sheetOn && S.view === 'sheet') ? kbTop - 70 : (fallTop + kbTop) / 2;
+    ctx.fillStyle = 'rgba(0,0,0,.65)'; rr(W / 2 - tw / 2 - 20, cy - 30, tw + 40, 62, 10); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffb547'; ctx.fillText(t1, W / 2, cy - 9);
+    ctx.font = '12px sans-serif'; ctx.fillStyle = '#c9cde0'; ctx.fillText(t2, W / 2, cy + 15); ctx.textAlign = 'left';
   }
   // wachtmelding
   if (waiting && g && !hintOK) {

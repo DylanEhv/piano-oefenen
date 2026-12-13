@@ -10,6 +10,7 @@ Sluit je piano via USB aan en speel mee.
 - 🎵 Liedjes: kies je liedjesmap; submappen worden groepen (bijv. niveaus). Chrome en Edge onthouden de map.
 - Werkt met 49, 61, 76 en 88 toetsen (stelt zichzelf bij als je een lagere of hogere toets speelt).
 - *Wacht op mij*: de muziek wacht tot je de goede noot speelt.
+- Bedienen vanaf je keyboard: speel een toets om te starten; de twee laagste toetsen samen = pauze/verder.
 - *Doorspelen* met timing-oordeel en een rang aan het eind.
 - Per hand oefenen, tempo, maten herhalen, automatisch sneller worden.
 - Bladmuziek met vingerzetting, of alleen bladmuziek om echt te leren lezen.
