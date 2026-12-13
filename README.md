@@ -1,0 +1,20 @@
+# Piano oefenen
+
+Een oefen-app voor digitale piano's in de browser: vallende noten, meelopende bladmuziek met vingerzetting en een notenleestrainer.
+Sluit je piano via USB aan en speel mee.
+
+**Openen:** de link van deze site in **Chrome, Edge of Brave** op een computer. Safari en iPhone/iPad ondersteunen geen MIDI.
+
+## Wat het kan
+- MIDI- en MusicXML-bestanden (.mid, .mxl, .musicxml) openen. Bijvoorbeeld exporteren uit het gratis programma MuseScore Studio.
+- *Wacht op mij*: de muziek wacht tot je de goede noot speelt.
+- *Doorspelen* met timing-oordeel en een rang aan het eind.
+- Per hand oefenen, tempo, maten herhalen, automatisch sneller worden.
+- Bladmuziek met vingerzetting, of alleen bladmuziek om echt te leren lezen.
+- 🎴 Noten lezen: flitskaarten die je op je piano beantwoordt.
+- Pedaal, metronoom, aftellen en kalibratie van de vertraging.
+
+Alles blijft in je eigen browser bewaard; er wordt niets geüpload.
+
+## Feedback
+Vind je iets onhandig, kapot of mis je iets? Open een *Issue* op deze GitHub-pagina.

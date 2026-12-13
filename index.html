@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Piano oefenen – vallende noten</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #12141a; --panel: #1b1e27; --line: #2c3040; --text: #e6e8ef; --muted: #8b90a3;
+    --right: #4f9cff; --left: #3ccf8e; --accent: #ffb547; --bad: #ff5a5a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; transition: transform .4s; }
+  body.flip { transform: rotate(180deg); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 10px;
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .grp { display: flex; align-items: center; gap: 6px; padding-right: 14px; border-right: 1px solid var(--line); }
+  .grp:last-child { border-right: 0; }
+  .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  button, select, input[type=number] {
+    background: #262a36; color: var(--text); border: 1px solid #3a3f52; border-radius: 6px;
+    padding: 5px 9px; font: inherit; cursor: pointer; }
+  button:hover { background: #30354a; }
+  button.on { background: var(--accent); color: #1b1300; border-color: var(--accent); font-weight: 600; }
+  #fbBtn { background: #262a36; color: var(--text); border: 1px solid #3a3f52; border-radius: 6px; padding: 5px 9px; text-decoration: none; }
+  #fbBtn:hover { background: #30354a; }
+  button.big { font-size: 15px; min-width: 42px; }
+  input[type=number] { width: 54px; cursor: text; }
+  input[type=range] { accent-color: var(--accent); }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .val { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+  #timeline { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel);
+    border-bottom: 1px solid var(--line); }
+  #progress { flex: 1; }
+  #time, #barNow { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 90px; }
+  main { flex: 1; position: relative; min-height: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(255,181,71,.12); border: 3px dashed var(--accent); font-size: 22px; pointer-events: none; }
+  #status { position: absolute; left: 12px; top: 10px; color: var(--muted); max-width: 60%; pointer-events: none; }
+  #score { position: absolute; right: 12px; top: 10px; text-align: right; pointer-events: none; font-variant-numeric: tabular-nums; }
+  #score b { font-size: 18px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #555; }
+  .dot.ok { background: var(--left); box-shadow: 0 0 6px var(--left); }
+  label.chk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text); }
+  #help { color: var(--muted); font-size: 11px; }
+  #toast { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); background: rgba(0,0,0,.85);
+    border: 1px solid var(--accent); padding: 8px 16px; border-radius: 8px; font-size: 15px; font-weight: 600;
+    pointer-events: none; opacity: 0; transition: opacity .3s; white-space: pre-line; text-align: center; }
+  #toast.show { opacity: 1; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-start;
+    justify-content: center; padding: 40px 12px; z-index: 10; overflow: auto; }
+  .modal.show { display: flex; }
+  .modal .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; width: min(920px, 100%); }
+  .modal h2 { margin: 0; font-size: 17px; }
+  #calRing { width: 90px; height: 90px; border-radius: 50%; border: 4px solid var(--line); margin: 18px auto; transition: background .05s, transform .05s; }
+  #calRing.on { background: var(--accent); border-color: var(--accent); transform: scale(1.08); }
+  #resHist { display: flex; gap: 2px; align-items: flex-end; height: 70px; margin: 10px 0 4px; }
+  #resHist div { flex: 1; border-radius: 2px 2px 0 0; min-height: 1px; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
+  .stats div { background: #262a36; border-radius: 8px; padding: 8px 4px; }
+  .stats b { display: block; font-size: 20px; }
+  #lib table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  #lib th, #lib td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  #lib th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; }
+  #libWeek { display: flex; gap: 4px; align-items: flex-end; height: 64px; margin: 14px 0 22px; }
+  #libWeek div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; position: relative; }
+  #libWeek div.zero { background: var(--line); }
+  #libWeek span { position: absolute; bottom: -17px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="grp">
+    <button id="openBtn" title="MIDI (.mid) of bladmuziek (MusicXML: .mxl / .musicxml)">📂 Openen</button>
+    <input type="file" id="file" accept=".mid,.midi,.mxl,.musicxml,.xml,audio/midi" hidden>
+    <button id="demoBtn">Demo</button>
+    <button id="libBtn" title="Je stukken en oefenlog">📚 Mijn stukken</button>
+    <button id="flipBtn" title="Draai het hele scherm om – handig als je laptop ondersteboven staat">🙃 Omdraaien</button>
+    <a id="fbBtn" href="https://github.com/DylanEhv/piano-oefenen/issues/new" target="_blank" rel="noopener" title="Iets kapot, onhandig of een idee? Laat het weten (GitHub-account nodig)">💬 Feedback</a>
+    <button id="fcBtn" title="Flitskaarten: leer noten lezen, antwoord op je piano">🎴 Noten lezen</button>
+  </div>
+  <div class="grp">
+    <button id="rewBtn" class="big" title="Naar begin (Home)">⏮</button>
+    <button id="playBtn" class="big" title="Afspelen / pauze (spatie)">▶</button>
+  </div>
+  <div class="grp">
+    <span class="lbl">Modus</span>
+    <div class="seg" id="modeSeg">
+      <button data-v="wait">Wacht op mij</button>
+      <button data-v="play">Doorspelen</button>
+      <button data-v="listen" title="Speelt alles voor, zonder te wachten of te tellen">🔊 Luisteren</button>
+    </div>
+  </div>
+  <div class="grp">
+    <span class="lbl">Hand</span>
+    <div class="seg" id="handSeg">
+      <button data-v="L">Links</button>
+      <button data-v="both">Beide</button>
+      <button data-v="R">Rechts</button>
+    </div>
+    <select id="assignSel" title="Hoe noten aan handen worden toegewezen">
+      <option value="auto">Indeling: per spoor</option>
+      <option value="split">Indeling: splitpunt C4</option>
+    </select>
+    <label class="chk" title="Wissel links en rechts"><input type="checkbox" id="swapChk">wissel</label>
+    <label class="chk" title="Laat de andere hand meeklinken"><input type="checkbox" id="otherChk">andere hand hoorbaar</label>
+  </div>
+  <div class="grp">
+    <span class="lbl">Tempo</span>
+    <input type="range" id="tempo" min="20" max="150" step="5">
+    <span class="val" id="tempoVal">100%</span>
+  </div>
+  <div class="grp">
+    <label class="chk" title="Eén maat aftellen voor het begin en bij elke herhaling"><input type="checkbox" id="countChk">aftellen</label>
+    <label class="chk" title="Tik op elke tel"><input type="checkbox" id="metroChk">metronoom</label>
+  </div>
+  <div class="grp">
+    <label class="chk"><input type="checkbox" id="loopChk"><span class="lbl">Herhalen</span></label>
+    maat <input type="number" id="loopA" min="1" value="1">
+    <button id="setA" title="Begin = huidige maat">⌖</button>
+    t/m <input type="number" id="loopB" min="1" value="4">
+    <button id="setB" title="Eind = huidige maat">⌖</button>
+  </div>
+  <div class="grp" title="Werkt als Herhalen aan staat">
+    <label class="chk" title="Na elke foutloze herhaling gaat het tempo 5% omhoog"><input type="checkbox" id="autoTempoChk">+5% na foutloos, tot</label>
+    <input type="number" id="tempoTarget" min="20" max="150" step="5">%
+    <label class="chk" title="Schuif door naar de volgende maten als het een aantal keer foutloos ging (op doeltempo)"><input type="checkbox" id="advChk">verder na</label>
+    <input type="number" id="advN" min="1" max="20">× foutloos
+    <span class="val" id="streak" style="color:var(--left)"></span>
+  </div>
+  <div class="grp">
+    <span class="lbl">Octaaf</span>
+    <button id="octDown">−</button>
+    <span class="val" id="octVal">0</span>
+    <button id="octUp">+</button>
+    <label class="chk" title="Noten buiten de 61 toetsen per octaaf naar binnen vouwen"><input type="checkbox" id="foldChk">inklappen</label>
+  </div>
+  <div class="grp">
+    <span class="lbl">Zicht</span>
+    <select id="viewSel" title="Wat je ziet">
+      <option value="fall">Vallende noten</option>
+      <option value="both">Bladmuziek + vallend</option>
+      <option value="sheet">Alleen bladmuziek</option>
+    </select>
+    <input type="range" id="look" min="1" max="8" step="0.5" title="Hoeveel seconden vooruit je ziet">
+  </div>
+  <div class="grp">
+    <span class="dot" id="midiDot"></span>
+    <select id="inSel" title="MIDI-ingang"><option value="all">Alle MIDI-ingangen</option></select>
+    <button id="calBtn" title="Meet de vertraging tussen je piano, het scherm en het geluid">⏱ Kalibreren</button>
+    <select id="outSel" title="Waar afgespeelde noten klinken"><option value="synth">Geluid: computer</option><option value="none">Geluid: uit</option></select>
+  </div>
+</header>
+<div id="timeline">
+  <span id="barNow">maat –</span>
+  <input type="range" id="progress" min="-2" max="10" step="0.01" value="-2">
+  <span id="time">0:00 / 0:00</span>
+</div>
+<main>
+  <canvas id="cv"></canvas>
+  <div id="status">Open een MIDI- of MusicXML-bestand (of sleep het hierheen), of klik op <b>Demo</b>.</div>
+  <div id="score"></div>
+  <div id="drop">Laat los om te laden</div>
+  <div id="toast"></div>
+</main>
+<div id="lib" class="modal"><div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <h2>📚 Mijn stukken &amp; oefenlog</h2><button id="libClose">Sluiten</button>
+  </div>
+  <div id="libSum" style="color:var(--muted);margin-top:4px"></div>
+  <div id="libWeek"></div>
+  <table><thead><tr><th>Stuk</th><th>Laatst</th><th>Totale tijd</th><th>Nauwkeurig</th><th>Foutloos / herhalingen</th><th>Hoogste tempo</th><th>Beste run</th><th></th></tr></thead>
+  <tbody id="libRows"></tbody></table>
+</div></div>
+<div id="res" class="modal"><div class="panel" style="width:min(560px,100%);text-align:center">
+  <div id="resRank" style="font-size:96px;font-weight:800;line-height:1"></div>
+  <div id="resTitle" style="color:var(--muted);margin:6px 0 4px"></div>
+  <div id="resBody"></div>
+  <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    <button id="resPractice" class="on" style="display:none"></button>
+    <button id="resAgain">Opnieuw</button><button id="resClose">Sluiten</button>
+  </div>
+</div></div>
+<div id="fc" class="modal"><div class="panel" style="width:min(1000px,100%)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2>🎴 Noten lezen</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="seg" id="fcClef"><button data-v="G">Vioolsleutel</button><button data-v="F">Bassleutel</button><button data-v="GF">Beide</button></div>
+      <select id="fcLevel">
+        <option value="1">1 · Oriëntatienoten (C en G / F)</option>
+        <option value="2">2 · Op en tussen de lijnen</option>
+        <option value="3">3 · Met hulplijnen</option>
+        <option value="4">4 · Met ♯ en ♭</option>
+      </select>
+      <label class="chk" title="Elke C telt als goed, in welk octaaf ook"><input type="checkbox" id="fcOct">octaaf maakt niet uit</label>
+      <button id="fcClose">Sluiten</button>
+    </div>
+  </div>
+  <canvas id="fcCv" style="height:380px;margin-top:12px;border-radius:8px;cursor:pointer"></canvas>
+  <div id="fcStats" style="display:flex;gap:20px;margin-top:10px;flex-wrap:wrap"></div>
+  <div id="fcWeak" style="color:var(--muted);margin-top:6px;min-height:16px"></div>
+  <div style="color:var(--muted);margin-top:8px;font-size:12px">Speel de noot op je piano (of klik op het toetsenbord). Na twee foute pogingen zie je het antwoord.
+    Noten die je lastig vindt of langzaam herkent komen vaker terug. Tip: elke dag 5 minuten werkt beter dan één keer per week een uur.</div>
+</div></div>
+<div id="cal" class="modal"><div class="panel" style="width:min(520px,100%);text-align:center">
+  <h2>⏱ Kalibreren</h2>
+  <p style="color:var(--muted);margin:8px 0 0">Klik op Start en speel bij elke tik (en flits) een toets op je piano, zo strak als je kunt.
+    De eerste 4 tikken zijn om in te komen, daarna meten we er 12. Spatie werkt ook.</p>
+  <div id="calRing"></div>
+  <div id="calInfo" style="min-height:44px"></div>
+  <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
+    <button id="calStart" class="on">Start</button>
+    <span style="color:var(--muted)">Correctie:</span><button id="calMinus">−5</button><span class="val" id="calVal">0 ms</span><button id="calPlus">+5</button>
+    <button id="calSave" style="display:none"></button>
+    <button id="calClose">Sluiten</button>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LOW = 36, HIGH = 96;               // Roland GO:PIANO 61 toetsen: C2 – C7
+const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const nn = p => NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
+const isBlack = p => [1,3,6,8,10].includes(((p % 12) + 12) % 12);
+const COL = { R: '#4f9cff', L: '#3ccf8e' };
+const PREROLL = 1.5;                     // seconden aanloop bij begin/herhaling
+
+/* ---------------- instellingen (bewaard in localStorage) ---------------- */
+const S = Object.assign({
+  mode: 'wait', hand: 'both', assign: 'auto', swap: false, other: true,
+  tempo: 70, loop: false, loopA: 1, loopB: 4, octave: 0, fold: true, look: 3,
+  input: 'all', output: 'synth',
+  countIn: true, metro: false, autoTempo: false, tempoTarget: 100, adv: false, advN: 3, offset: 0, view: 'both', flip: false
+}, JSON.parse(localStorage.getItem('pianoOefenen') || '{}'));
+function save() {
+  localStorage.setItem('pianoOefenen', JSON.stringify(S));
+  const r = curId && LOG[curId];   // instellingen per stuk onthouden
+  if (r) { Object.assign(r, { tempo: S.tempo, loop: S.loop, loopA: S.loopA, loopB: S.loopB, octave: S.octave }); logDirty = true; }
+}
+
+/* ---------------- toestand ---------------- */
+let song = null;          // {name, notes, bars, duration, tracks}
+let playhead = -PREROLL, playing = false, waiting = false;
+let groups = [], gIdx = 0, autoIdx = 0;
+const autoActive = new Map();   // pitch -> eindtijd (song-s)
+const autoHand = new Map();     // pitch -> 'L' / 'R' (voor toetskleur bij luisteren)
+const held = new Set();         // toetsen die je nu indrukt
+const flash = new Map();        // pitch -> {color, until}
+let good = 0, bad = 0, missed = 0;
+let waitStart = 0;
+let beatIdx = 0, countUntil = -Infinity;          // metronoom / aftellen
+let userPedal = false, filePedal = false, pedIdx = 0;
+const sustained = new Set();                       // noten die door het pedaal doorklinken
+let streak = 0, sectionTempo = S.tempo, pass = { bad: 0 };
+let curId = null, logDirty = false;
+const newRun = () => ({ P: 0, G: 0, N: 0, mis: 0, fout: 0, goed: 0, deltas: [], barErr: {} });
+let run = newRun();                // resultaten van de huidige poging
+const recent = [], floaters = [];  // timingbalk en oordelen boven de toetsen
+const cal = { active: false, clicks: [], taps: [] };
+let LOG = {}; try { LOG = JSON.parse(localStorage.getItem('pianoLog') || '{}'); } catch (e) {}
+
+/* ================= MIDI-bestand parser ================= */
+function parseMidi(buf) {
+  const d = new DataView(buf); let p = 0;
+  const str = n => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(d.getUint8(p + i)); p += n; return s; };
+  const vlq = () => { let v = 0, b; do { b = d.getUint8(p++); v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+  if (str(4) !== 'MThd') throw new Error('Geen geldig MIDI-bestand');
+  const hlen = d.getUint32(p); p += 4;
+  const ntr = d.getUint16(p + 2), div = d.getUint16(p + 4); p += hlen;
+  if (div & 0x8000) throw new Error('SMPTE-timing wordt niet ondersteund');
+  const ppq = div;
+  const tempos = [], sigs = [], tracks = [], raw = [], pedRaw = [];
+  let maxTick = 0, keyF = null;
+  for (let t = 0; t < ntr && p + 8 <= d.byteLength; t++) {
+    const id = str(4), len = d.getUint32(p); p += 4;
+    const end = Math.min(p + len, d.byteLength);
+    if (id !== 'MTrk') { p = end; continue; }
+    const tr = { name: '', idx: tracks.length }; tracks.push(tr);
+    const open = new Map(); let tick = 0, rs = 0;
+    while (p < end) {
+      tick += vlq();
+      let st = d.getUint8(p);
+      if (st < 0x80) st = rs; else p++;
+      if (st === 0xFF) {
+        const type = d.getUint8(p++), l = vlq(), at = p; p += l;
+        if (type === 0x51 && l === 3) tempos.push({ tick, us: (d.getUint8(at) << 16) | (d.getUint8(at + 1) << 8) | d.getUint8(at + 2) });
+        else if (type === 0x58 && l >= 2) sigs.push({ tick, num: d.getUint8(at), den: 2 ** d.getUint8(at + 1) });
+        else if (type === 0x59 && l >= 1 && keyF === null) keyF = d.getInt8(at);
+        else if (type === 0x03 && !tr.name) { let s = ''; for (let i = 0; i < l; i++) s += String.fromCharCode(d.getUint8(at + i)); tr.name = s.trim(); }
+        else if (type === 0x2F) break;
+      } else if (st === 0xF0 || st === 0xF7) {
+        p += vlq();
+      } else {
+        rs = st;
+        const type = st & 0xF0, ch = st & 0x0F;
+        const a = d.getUint8(p++);
+        const b = (type === 0xC0 || type === 0xD0) ? 0 : d.getUint8(p++);
+        if (ch === 9) continue;                      // drums overslaan
+        if (type === 0xB0 && a === 64) { pedRaw.push({ tick, down: b >= 64 }); continue; }
+        const key = ch * 128 + a;
+        if (type === 0x90 && b > 0) {
+          if (!open.has(key)) open.set(key, []);
+          open.get(key).push({ tick, vel: b });
+        } else if (type === 0x80 || (type === 0x90 && b === 0)) {
+          const q = open.get(key);
+          if (q && q.length) { const s = q.shift(); raw.push({ pitch: a, s: s.tick, e: Math.max(tick, s.tick + 1), vel: s.vel, track: tr.idx, ch }); maxTick = Math.max(maxTick, tick); }
+        }
+      }
+    }
+    for (const [key, q] of open) for (const s of q) raw.push({ pitch: key % 128, s: s.tick, e: Math.max(tick, s.tick + ppq / 4), vel: s.vel, track: tr.idx, ch: key >> 7 });
+    maxTick = Math.max(maxTick, tick);
+    p = end;
+  }
+  // tempokaart
+  tempos.sort((a, b) => a.tick - b.tick);
+  if (!tempos.length || tempos[0].tick > 0) tempos.unshift({ tick: 0, us: 500000 });
+  const segs = []; let sec = 0;
+  for (let i = 0; i < tempos.length; i++) {
+    if (i > 0) sec += (tempos[i].tick - tempos[i - 1].tick) * tempos[i - 1].us / 1e6 / ppq;
+    segs.push({ tick: tempos[i].tick, sec, us: tempos[i].us });
+  }
+  const t2s = tick => { let lo = 0, hi = segs.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].tick <= tick) lo = m; else hi = m - 1; } const g = segs[lo]; return g.sec + (tick - g.tick) * g.us / 1e6 / ppq; };
+  // maten
+  sigs.sort((a, b) => a.tick - b.tick);
+  if (!sigs.length || sigs[0].tick > 0) sigs.unshift({ tick: 0, num: 4, den: 4 });
+  const barTicks = [], barNum = [], barDen = []; let tk = 0, si = 0;
+  while ((tk < maxTick || !barTicks.length) && barTicks.length < 5000) {
+    while (si + 1 < sigs.length && sigs[si + 1].tick <= tk) si++;
+    barTicks.push(tk); barNum.push(sigs[si].num || 4); barDen.push(sigs[si].den || 4);
+    tk += Math.max(1, ppq * 4 * (sigs[si].num || 4) / (sigs[si].den || 4));
+  }
+  barTicks.push(tk);
+  const notes = raw.map(r => ({ pitch: r.pitch, start: t2s(r.s), end: t2s(r.e), vel: r.vel, track: r.track, ch: r.ch }));
+  pedRaw.sort((a, b) => a.tick - b.tick);
+  return { notes, bars: barTicks.map(t2s), barNum, barDen, keyFifths: keyF || 0, tracks, pedal: pedRaw.map(e => ({ t: t2s(e.tick), down: e.down })) };
+}
+
+/* ---------------- demo (eigen oefenstukje, 90 bpm) ---------------- */
+function makeDemo() {
+  const q = 60 / 90, bar = 4 * q, notes = [];
+  const rh = [[60,62,64,65],[67,65,64,62],[60,64,67,64],[65,64,62,60],[64,65,67,65],[64,62,64,62],[60,62,64,62],[60]];
+  const RF = { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 };
+  const lh = [[48,55],[43,50],[45,52],[41,48],[48,52],[43,47],[41,45],[48,55]];
+  rh.forEach((m, b) => m.forEach((p, i) => notes.push({ pitch: p, start: b * bar + i * q, end: b * bar + (m.length === 1 ? 4 : i + 0.95) * q, vel: 90, track: 0, ch: 0, finger: RF[p] })));
+  lh.forEach((c, b) => c.forEach((p, i) => notes.push({ pitch: p, start: b * bar, end: (b + 1) * bar - 0.05, vel: 70, track: 1, ch: 0, finger: i ? 1 : c[1] - c[0] >= 7 ? 5 : 3 })));
+  return { notes, bars: Array.from({ length: 9 }, (_, i) => i * bar), barNum: Array(8).fill(4), pedal: [], tracks: [{ name: 'Rechterhand', idx: 0 }, { name: 'Linkerhand', idx: 1 }] };
+}
+
+/* ---------------- liedje laden & voorbereiden ---------------- */
+function loadSong(data, name, meta = {}) {
+  persistLog(true);
+  song = data; song.name = name;
+  song.notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+  song.duration = song.notes.reduce((m, n) => Math.max(m, n.end), 0);
+  song.barNum = song.barNum || [];
+  song.pedal = (song.pedal || []).sort((a, b) => a.t - b.t);
+  song.pedSegs = []; let ps = null;
+  for (const e of song.pedal) {
+    if (e.down && ps === null) ps = e.t;
+    else if (!e.down && ps !== null) { song.pedSegs.push([ps, e.t]); ps = null; }
+  }
+  if (ps !== null) song.pedSegs.push([ps, song.duration]);
+  // tellen (incl. één aftelmaat vóór het begin)
+  const nBars = song.bars.length - 1;
+  song.beats = [];
+  for (let i = -1; i < nBars; i++) {
+    const j = Math.max(0, i), num = song.barNum[j] || 4, len = song.bars[j + 1] - song.bars[j];
+    const start = i < 0 ? song.bars[0] - len : song.bars[i];
+    for (let k = 0; k < num; k++) song.beats.push({ t: start + k * len / num, down: k === 0 });
+  }
+  { const qs = [];
+    for (let i = 0; i < nBars; i++) qs.push((song.bars[i + 1] - song.bars[i]) / ((song.barNum[i] || 4) * 4 / ((song.barDen && song.barDen[i]) || 4)));
+    qs.sort((a, b) => a - b); song.qSec = qs[qs.length >> 1] || 0.5; }
+  // beste octaafverschuiving voorstellen
+  // alleen verschuiven als dat duidelijk helpt: anders klopt het octaaf met de bladmuziek (inklappen vangt uitschieters op)
+  const inRange = o => song.notes.filter(n => n.pitch + 12 * o >= LOW && n.pitch + 12 * o <= HIGH).length;
+  let best = 0, bestIn = inRange(0);
+  for (const o of [-1, 1, -2, 2]) { const c = inRange(o); if (c > bestIn * 1.15 + 2) { bestIn = c; best = o; } }
+  // instellingen die bij dit stuk horen terugzetten
+  curId = meta.id || name;
+  const rec = logEntry(curId, name, meta);
+  const known = rec.tempo != null;
+  S.octave = rec.octave ?? best;
+  if (known) { S.tempo = rec.tempo; S.loop = !!rec.loop; S.loopA = rec.loopA || 1; S.loopB = rec.loopB || 4; }
+  S.loopA = Math.max(1, Math.min(S.loopA, nBars)); S.loopB = Math.min(Math.max(S.loopB, S.loopA), nBars);
+  sectionTempo = S.tempo; streak = 0;
+  $('loopA').max = $('loopB').max = nBars;
+  $('progress').min = -Math.max(PREROLL, song.bars[1] - song.bars[0]); $('progress').max = song.duration;
+  assignHands(); applyOctave(); syncUI(); save();
+  good = bad = missed = 0;
+  startAt(S.loop ? loopTimes()[0] : 0);
+  const lo = Math.min(...song.notes.map(n => n.pitch)), hi = Math.max(...song.notes.map(n => n.pitch));
+  setStatus(`<b>${esc(name)}</b> · ${song.notes.length} noten · ${nBars} maten · bereik ${nn(lo)}–${nn(hi)}` +
+    (song.pedSegs.length ? ' · met pedaal' : '') +
+    (song.sheet && song.sheet.xml ? ' · bladmuziek' + (song.sheet.fingers ? ' met vingerzetting' : '') : '') + (data.expanded ? ' · herhalingen uitgeschreven' : '') +
+    (known ? ' · je vorige instellingen zijn teruggezet' : best ? ` · octaaf automatisch op ${best > 0 ? '+' : ''}${best} gezet` : '') +
+    `<br>${describeHands()}`);
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let statusBase = '';
+function setStatus(html) { statusBase = html; $('status').innerHTML = html; }
+
+let handInfo = '';
+function assignHands() {
+  if (!song) return;
+  const trs = [...new Set(song.notes.map(n => n.track))].sort((a, b) => a - b);
+  const chs = [...new Set(song.notes.map(n => n.ch))].sort((a, b) => a - b);
+  let byKey = null, keyOf = null;
+  if (S.assign === 'auto' && (trs.length >= 2 || chs.length >= 2)) {
+    const useTr = trs.length >= 2;
+    const list = useTr ? trs : chs;
+    keyOf = n => useTr ? n.track : n.ch;
+    byKey = new Map();
+    // trackname-hints
+    const name = k => useTr ? (song.tracks[k]?.name || '').toLowerCase() : '';
+    const leftish = s => /left|links|\blh\b|l\.h|bass|bas\b|lower/.test(s);
+    const rightish = s => /right|rechts|\brh\b|r\.h|melod|upper|treble/.test(s);
+    list.forEach((k, i) => {
+      const s = name(k);
+      byKey.set(k, leftish(s) ? 'L' : rightish(s) ? 'R' : i === 0 ? 'R' : i === 1 ? 'L' : null);
+    });
+    handInfo = (useTr ? 'Sporen: ' : 'Kanalen: ') + list.map(k => `${useTr ? (esc(song.tracks[k]?.name || 'spoor ' + (k + 1))) : 'kanaal ' + (k + 1)} → ${{ R: 'rechts', L: 'links', null: 'splitpunt' }[byKey.get(k)]}`).join(', ');
+  } else {
+    handInfo = S.assign === 'auto' ? 'Eén spoor: handen gesplitst op C4' : 'Handen gesplitst op C4';
+  }
+  for (const n of song.notes) {
+    let h = byKey ? byKey.get(keyOf(n)) : null;
+    if (!h) h = n.pitch >= 60 ? 'R' : 'L';
+    if (S.swap) h = h === 'R' ? 'L' : 'R';
+    n.hand = h;
+  }
+  buildMidiSheet();
+}
+const describeHands = () => handInfo + (S.swap ? ' (gewisseld)' : '');
+
+function applyOctave() {
+  if (!song) return;
+  for (const n of song.notes) {
+    let d = n.pitch + 12 * S.octave;
+    if (S.fold) { while (d < LOW) d += 12; while (d > HIGH) d -= 12; }
+    n.disp = d; n.out = d < LOW || d > HIGH;
+  }
+  buildGroups();
+}
+
+const practiced = n => S.hand === 'both' || n.hand === S.hand;
+function buildGroups() {
+  groups = [];
+  if (!song) return;
+  for (const n of song.notes) {
+    if (!practiced(n) || n.out) continue;
+    const g = groups[groups.length - 1];
+    if (g && n.start - g.time < 0.045) { g.pitches.add(n.disp); g.notes.push(n); }
+    else groups.push({ time: n.start, pitches: new Set([n.disp]), hit: new Set(), notes: [n] });
+  }
+  resetFrom(Math.max(playhead, 0));
+}
+function resetFrom(t) {
+  for (const g of groups) if (g.time >= t - 1e-6) { g.hit.clear(); g.floated = false; }
+  if (song) for (const n of song.notes) if (n.start >= t - 1e-6) { n.hit = false; n.missed = false; }
+  gIdx = groups.findIndex(g => g.time >= t - 1e-6); if (gIdx < 0) gIdx = groups.length;
+  waiting = false;
+}
+function loopTimes() {
+  if (!song) return [0, 0];
+  const nb = song.bars.length - 1;
+  const a = Math.max(1, Math.min(S.loopA, nb)), b = Math.max(a, Math.min(S.loopB, nb));
+  return [song.bars[a - 1], Math.min(song.bars[b], song.duration + 0.5)];
+}
+
+/* ---------------- transport ---------------- */
+function jumpTo(t, from = t) {
+  playhead = t; allAutoOff();
+  if (song) {
+    autoIdx = song.notes.findIndex(n => n.start >= from - 1e-6);
+    if (autoIdx < 0) autoIdx = song.notes.length;
+    beatIdx = song.beats.findIndex(b => b.t >= t - 1e-6);
+    if (beatIdx < 0) beatIdx = song.beats.length;
+    pedIdx = 0; filePedal = false;
+    while (pedIdx < song.pedal.length && song.pedal[pedIdx].t <= from) filePedal = song.pedal[pedIdx++].down;
+  }
+  countUntil = -Infinity;
+  resetFrom(from);
+}
+// lengte van de aanloop: één maat als aftellen aan staat
+function prerollFor(from) {
+  if (!S.countIn || !song) return PREROLL;
+  let i = song.bars.findIndex(b => b >= from - 1e-6);
+  if (i < 0 || i > song.bars.length - 2) i = song.bars.length - 2;
+  return song.bars[i + 1] - song.bars[i];
+}
+function startAt(from) {
+  jumpTo(from - prerollFor(from), from);
+  if (S.countIn) countUntil = from;
+  pass = { bad };
+  run = newRun();
+}
+function play() {
+  if (!song) return;
+  audio();
+  if (S.loop) { const [a, b] = loopTimes(); if (playhead < a - prerollFor(a) - 0.01 || playhead >= b) startAt(a); }
+  else if (playhead >= song.duration) { good = bad = missed = 0; startAt(0); }
+  playing = true; $('playBtn').textContent = '⏸';
+}
+function pause() { playing = false; waiting = false; allAutoOff(); $('playBtn').textContent = '▶'; persistLog(); }
+function rewind() {
+  good = bad = missed = 0;
+  streak = 0;
+  startAt(S.loop && song ? loopTimes()[0] : 0);
+}
+
+function update(dt) {
+  if (!song || !playing) return;
+  let next = playhead + dt * S.tempo / 100;
+  if (S.loop) {
+    const [a, b] = loopTimes();
+    if (next >= b) { onPassComplete(a, b); startAt(loopTimes()[0]); return; }
+  }
+  const g = groups[gIdx];
+  if (S.mode === 'listen') {
+    waiting = false;
+  } else if (S.mode === 'wait') {
+    if (g && next >= g.time && !complete(g)) { next = Math.max(playhead, g.time); if (!waiting) waitStart = performance.now(); waiting = true; }
+    else waiting = false;
+  } else {
+    const late = (0.25 + Math.max(0, S.offset) / 1000) * S.tempo / 100;
+    while (groups[gIdx] && groups[gIdx].time < next - late) {
+      const gg = groups[gIdx];
+      for (const n of gg.notes) if (!gg.hit.has(n.disp)) { n.missed = true; }
+      const m = gg.pitches.size - gg.hit.size; missed += m; if (m) addStat('missed', m);
+      if (m) {
+        run.mis += m; barErrAt(gg.time, m);
+        const p = [...gg.pitches].find(q => !gg.hit.has(q));
+        floaters.push({ p, txt: 'Mis', col: '#ff5a5a', t: performance.now() });
+      }
+      gIdx++;
+    }
+  }
+  // automatisch afspelen (andere hand / tegen het einde van noten)
+  const notes = song.notes;
+  while (autoIdx < notes.length && notes[autoIdx].start <= next) {
+    const n = notes[autoIdx++];
+    if (n.start < playhead - 0.05) continue;
+    if (n.out) continue;
+    if (S.mode === 'listen' || (!practiced(n) && S.other)) { sustained.delete(n.disp); soundOn(n.disp, n.vel); autoActive.set(n.disp, n.end); autoHand.set(n.disp, n.hand); }
+  }
+  for (const [p, end] of autoActive) if (end <= next) { autoActive.delete(p); releaseAuto(p); }
+  // pedaal uit het bestand
+  while (pedIdx < song.pedal.length && song.pedal[pedIdx].t <= next) { filePedal = song.pedal[pedIdx++].down; pedalChanged(); }
+  // metronoom en aftellen
+  while (beatIdx < song.beats.length && song.beats[beatIdx].t <= next) {
+    const b = song.beats[beatIdx++];
+    if (b.t < playhead - 0.05) continue;
+    if (S.metro || b.t < countUntil - 1e-6) click(b.down);
+  }
+  if (S.mode !== 'listen') addStat('ms', dt * 1000);
+  playhead = next;
+  if (!S.loop && playhead > song.duration + 0.5) { pause(); finishSong(); }
+}
+const complete = g => g.hit.size >= g.pitches.size;
+
+/* ---------------- herhalen: tempo opvoeren & doorschuiven ---------------- */
+function onPassComplete(a, b) {
+  if (S.mode === 'listen') return;
+  let unhit = 0, total = 0;
+  for (const g of groups) if (g.time >= a - 1e-6 && g.time < b) { total++; unhit += g.pitches.size - g.hit.size; }
+  if (!total) return;
+  // nog niet verwerkte groepen tellen als gemist voor het resultaat
+  for (let i = gIdx; i < groups.length; i++) {
+    const g = groups[i];
+    if (g.time >= a - 1e-6 && g.time < b && S.mode === 'play') { const m = g.pitches.size - g.hit.size; run.mis += m; if (m) barErrAt(g.time, m); }
+  }
+  const res = runResult();
+  const head = res ? `${res.rank} · ${pct(res.acc)}` + (res.play && res.deltas.length ? ' · ' + fmtMs(res.mean) : '') : '';
+  const say = m => toast(head ? head + '\n' + m : m);
+  const errs = (bad - pass.bad) + unhit;
+  addStat('passes', 1);
+  if (errs > 0) { streak = 0; say(`${errs} fout${errs > 1 ? 'en' : ''} – nog een keer`); return; }
+  addStat('clean', 1);
+  const d = dayRec(); if (d) d.maxTempo = Math.max(d.maxTempo || 0, S.tempo);
+  if (S.autoTempo && S.tempo < S.tempoTarget) {
+    S.tempo = Math.min(S.tempoTarget, S.tempo + 5); streak = 0; save(); syncUI();
+    say(`Foutloos! Tempo omhoog naar ${S.tempo}%`); return;
+  }
+  streak++;
+  if (S.adv && streak >= S.advN) {
+    const nb = song.bars.length - 1, len = S.loopB - S.loopA + 1;
+    streak = 0;
+    if (S.loopB >= nb) { say('🎉 Je hebt het hele stuk doorlopen!'); return; }
+    S.loopA = S.loopB + 1; S.loopB = Math.min(nb, S.loopB + len);
+    if (S.autoTempo) S.tempo = sectionTempo;
+    save(); syncUI();
+    say(`Goed zo! Door naar maat ${S.loopA === S.loopB ? S.loopA : S.loopA + '–' + S.loopB}` + (S.autoTempo ? ` (tempo ${S.tempo}%)` : ''));
+  } else say(S.adv ? `Foutloos! (${streak}/${S.advN})` : 'Foutloos!');
+}
+/* ---------------- timing, resultaat & rang ---------------- */
+const pct = x => (Math.round(x * 1000) / 10).toLocaleString('nl-NL') + '%';
+const fmtMs = m => Math.abs(m) < 5 ? 'precies op tijd' : `gem. ${Math.round(Math.abs(m))} ms te ${m < 0 ? 'vroeg' : 'laat'}`;
+const RANKCOL = { S: '#ffd54a', A: '#3ccf8e', B: '#4f9cff', C: '#c08bff', D: '#ff5a5a' };
+function barOf(t) {
+  if (!song) return 1;
+  let i = 0; while (i < song.bars.length - 2 && song.bars[i + 1] <= t + 1e-6) i++;
+  return i + 1;
+}
+function barErrAt(t, n = 1) { const b = barOf(Math.max(0, t)); run.barErr[b] = (run.barErr[b] || 0) + n; }
+function judge(p, ms, g) {
+  const a = Math.abs(ms);
+  const [txt, col, key] = a <= 40 ? ['Perfect', '#ffd54a', 'P'] : a <= 90 ? ['Goed', '#3ccf8e', 'G'] : ['Net', '#4f9cff', 'N'];
+  run[key]++; run.deltas.push(ms);
+  recent.push({ ms, col, t: performance.now() }); if (recent.length > 30) recent.shift();
+  if (g && g.floated) return;               // bij een akkoord één oordeel tonen
+  if (g) g.floated = true;
+  floaters.push({ p, txt: a > 40 ? `${txt} · ${ms < 0 ? 'vroeg' : 'laat'}` : txt, col, t: performance.now() });
+}
+function runResult() {
+  const play = S.mode === 'play';
+  const hits = play ? run.P + run.G + run.N : run.goed;
+  const total = hits + run.mis + run.fout;
+  if (!total) return null;
+  const acc = play ? (run.P + run.G * 0.7 + run.N * 0.4) / total : run.goed / total;
+  const rank = acc >= 0.95 ? 'S' : acc >= 0.88 ? 'A' : acc >= 0.78 ? 'B' : acc >= 0.65 ? 'C' : 'D';
+  const d = run.deltas, mean = d.length ? d.reduce((x, y) => x + y, 0) / d.length : 0;
+  const sd = d.length ? Math.sqrt(d.reduce((x, y) => x + (y - mean) ** 2, 0) / d.length) : 0;
+  const worst = Object.entries(run.barErr).sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 3).map(([b, n]) => ({ bar: +b, n }));
+  return Object.assign({}, run, { play, acc, rank, mean, sd, worst, total });
+}
+function finishSong() {
+  if (S.mode === 'listen') return;
+  const res = runResult(); if (!res) return;
+  const r = curId && LOG[curId];
+  let record = false;
+  if (r) {
+    const b = r.best;
+    if (!b || res.acc > b.acc + 1e-9 || (Math.abs(res.acc - b.acc) < 1e-9 && S.tempo > b.tempo)) {
+      record = !!b;
+      r.best = { acc: res.acc, rank: res.rank, tempo: S.tempo, mode: S.mode, date: Date.now() };
+      logDirty = true; persistLog();
+    }
+  }
+  showResult(res, record);
+}
+let resPracticeRange = null;
+function showResult(res, record) {
+  $('resRank').textContent = res.rank; $('resRank').style.color = RANKCOL[res.rank];
+  const handTxt = { both: 'beide handen', L: 'linkerhand', R: 'rechterhand' }[S.hand];
+  $('resTitle').innerHTML = `${esc(song.name)} · ${S.mode === 'play' ? 'doorspelen' : 'wacht op mij'} · ${handTxt} · tempo ${S.tempo}%` +
+    (record ? '<br><b style="color:var(--accent)">🏆 Nieuw record voor dit stuk!</b>' : '');
+  let html = `<div style="font-size:22px;font-weight:700">${pct(res.acc)} nauwkeurig</div>`;
+  if (res.play) {
+    html += `<div class="stats">
+      <div style="color:#ffd54a"><b>${res.P}</b>Perfect</div><div style="color:#3ccf8e"><b>${res.G}</b>Goed</div>
+      <div style="color:#4f9cff"><b>${res.N}</b>Net</div><div style="color:#aaa"><b>${res.mis}</b>Mis</div>
+      <div style="color:#ff5a5a"><b>${res.fout}</b>Fout</div></div>`;
+    if (res.deltas.length) {
+      const bins = Array(21).fill(0);
+      for (const m of res.deltas) bins[Math.max(0, Math.min(20, Math.round(m / 20) + 10))]++;
+      const mx = Math.max(1, ...bins);
+      html += `<div id="resHist">${bins.map((n, i) => { const c = Math.abs(i - 10) * 20; const col = c <= 40 ? '#ffd54a' : c <= 90 ? '#3ccf8e' : '#4f9cff'; return `<div style="height:${Math.max(1, 70 * n / mx)}px;background:${col}" title="${(i - 10) * 20} ms: ${n}"></div>`; }).join('')}</div>
+        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px"><span>← te vroeg</span><span>op tijd</span><span>te laat →</span></div>
+        <div style="margin-top:6px">${fmtMs(res.mean)} · spreiding ±${Math.round(res.sd)} ms</div>`;
+    }
+  } else {
+    html += `<div class="stats" style="grid-template-columns:1fr 1fr"><div style="color:#3ccf8e"><b>${res.goed}</b>Goed</div><div style="color:#ff5a5a"><b>${res.fout}</b>Fout</div></div>`;
+  }
+  resPracticeRange = null;
+  if (res.worst.length) {
+    const nb = song.bars.length - 1, w = res.worst[0].bar;
+    const next = run.barErr[w + 1] ? w + 1 : run.barErr[w - 1] ? w - 1 : w + 1;
+    resPracticeRange = [Math.max(1, Math.min(w, next)), Math.min(nb, Math.max(w, next))];
+    html += `<div style="margin-top:12px;text-align:left;background:#262a36;border-radius:8px;padding:10px 12px">
+      <b>Om te leren:</b> de meeste fouten zaten in ${res.worst.map(x => `maat ${x.bar} (${x.n}×)`).join(', ')}.
+      Oefen die eerst los en langzaam in <i>Wacht op mij</i>, en speel daarna het hele stuk weer door.</div>`;
+    $('resPractice').textContent = `Oefen maat ${resPracticeRange[0]}–${resPracticeRange[1]}`;
+  } else if (res.play && res.acc >= 0.95) {
+    html += `<div style="margin-top:12px;color:var(--muted)">Foutloos! Probeer het tempo een stapje hoger.</div>`;
+  }
+  $('resPractice').style.display = resPracticeRange ? '' : 'none';
+  $('resBody').innerHTML = html;
+  $('res').classList.add('show');
+}
+$('resClose').onclick = () => $('res').classList.remove('show');
+$('resAgain').onclick = () => { $('res').classList.remove('show'); rewind(); play(); };
+$('resPractice').onclick = () => {
+  if (!resPracticeRange) return;
+  [S.loopA, S.loopB] = resPracticeRange; S.loop = true; S.mode = 'wait';
+  streak = 0; sectionTempo = S.tempo; save(); syncUI(); buildGroups();
+  $('res').classList.remove('show'); startAt(loopTimes()[0]);
+};
+
+let toastT;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ---------------- ingespeelde noten ---------------- */
+function noteOn(p, vel = 100, ts = performance.now()) {
+  held.add(p);
+  if (fcOpen()) { fcAnswer(p); return; }
+  if (cal.active) { cal.taps.push(ts); flash.set(p, { color: '#ffb547', until: performance.now() + 120 }); return; }
+  if (!song || !playing || S.mode === 'listen') { flash.set(p, { color: '#ffffff55', until: performance.now() + 120 }); return; }
+  const k = S.tempo / 100;
+  let t = playhead;
+  if (!waiting) t += (ts - last) / 1000 * k;      // precieze tijd van de aanslag
+  t -= (S.offset || 0) / 1000 * k;                  // kalibratie-correctie
+  const win = (S.mode === 'wait' ? 0.45 : 0.22) * k;
+  for (let i = gIdx; i < Math.min(gIdx + 2, groups.length); i++) {
+    const g = groups[i];
+    if (Math.abs(g.time - t) > win && !(S.mode === 'wait' && i === gIdx && waiting)) continue;
+    if (g.pitches.has(p) && !g.hit.has(p)) {
+      g.hit.add(p); good++; addStat('good', 1);
+      if (S.mode === 'play') judge(p, (t - g.time) / k * 1000, g); else run.goed++;
+      for (const n of g.notes) if (n.disp === p) n.hit = true;
+      flash.set(p, { color: '#3ccf8e', until: performance.now() + 250 });
+      if (complete(g) && i === gIdx) { gIdx++; while (groups[gIdx] && complete(groups[gIdx])) gIdx++; waiting = false; }
+      return;
+    }
+  }
+  bad++; addStat('bad', 1); run.fout++; barErrAt(playhead);
+  flash.set(p, { color: '#ff5a5a', until: performance.now() + 350 });
+}
+function noteOff(p) { held.delete(p); }
+
+/* ---------------- geluid: synth of MIDI-uitgang ---------------- */
+let ac = null, master = null;
+function audio() {
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+const voices = new Map();
+function synthOn(p, vel) {
+  const a = audio(), t = a.currentTime; synthOff(p);
+  const f = 440 * 2 ** ((p - 69) / 12), peak = 0.12 + 0.25 * vel / 127;
+  const g = a.createGain(); g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(peak, t + 0.008);
+  g.gain.setTargetAtTime(peak * 0.45, t + 0.01, 0.12);
+  g.gain.setTargetAtTime(0, t + 0.3, 2.2);
+  const o1 = a.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
+  const o2 = a.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2;
+  const g2 = a.createGain(); g2.gain.value = 0.25;
+  o1.connect(g); o2.connect(g2).connect(g); g.connect(master);
+  o1.start(t); o2.start(t);
+  voices.set(p, { g, o: [o1, o2] });
+}
+function synthOff(p) {
+  const v = voices.get(p); if (!v) return;
+  const t = ac.currentTime;
+  if (v.g.gain.cancelAndHoldAtTime) v.g.gain.cancelAndHoldAtTime(t); else v.g.gain.cancelScheduledValues(t);
+  v.g.gain.setTargetAtTime(0, t, 0.06);
+  v.o.forEach(o => o.stop(t + 0.5));
+  voices.delete(p);
+}
+let midiAccess = null;
+function outPort() { return S.output !== 'synth' && S.output !== 'none' && midiAccess ? midiAccess.outputs.get(S.output) : null; }
+function soundOn(p, vel) {
+  if (S.output === 'none') return;
+  const o = outPort(); if (o) o.send([0x90, p, vel]); else synthOn(p, vel);
+}
+function soundOff(p) {
+  const o = outPort(); if (o) o.send([0x80, p, 0]);
+  synthOff(p);
+}
+function allAutoOff() {
+  for (const p of autoActive.keys()) soundOff(p); autoActive.clear();
+  for (const p of sustained) soundOff(p); sustained.clear();
+}
+// pedaal: losgelaten noten blijven klinken zolang het pedaal (jouw pedaal of dat uit het bestand) ingedrukt is
+const sustainOn = () => userPedal || (filePedal && (S.mode === 'listen' || S.other));
+function releaseAuto(p) { if (sustainOn()) sustained.add(p); else soundOff(p); }
+function pedalChanged() {
+  if (sustainOn()) return;
+  for (const p of sustained) if (!autoActive.has(p)) soundOff(p);
+  sustained.clear();
+}
+function click(down, when) {
+  const a = audio(), t = when ?? a.currentTime;
+  const o = a.createOscillator(), g = a.createGain();
+  o.frequency.value = down ? 1700 : 1100;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(down ? 0.5 : 0.28, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.08);
+}
+
+/* ---------------- Web MIDI ---------------- */
+function onMidiMessage(e) {
+  if (S.input !== 'all' && e.target.id !== S.input) return;
+  const [st, a, b] = e.data, type = st & 0xF0;
+  if (type === 0x90 && b > 0) noteOn(a, b, e.timeStamp || performance.now());
+  else if (type === 0x80 || (type === 0x90 && b === 0)) noteOff(a);
+  else if (type === 0xB0 && a === 64) { userPedal = b >= 64; pedalChanged(); }
+}
+function refreshMidi() {
+  const inSel = $('inSel'), outSel = $('outSel');
+  const ins = [...midiAccess.inputs.values()], outs = [...midiAccess.outputs.values()];
+  inSel.innerHTML = '<option value="all">Alle MIDI-ingangen</option>' + ins.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
+  outSel.innerHTML = '<option value="synth">Geluid: computer</option><option value="none">Geluid: uit</option>' + outs.map(o => `<option value="${esc(o.id)}">Geluid: ${esc(o.name)}</option>`).join('');
+  if (S.input !== 'all' && !midiAccess.inputs.has(S.input)) S.input = 'all';
+  if (!['synth', 'none'].includes(S.output) && !midiAccess.outputs.has(S.output)) S.output = 'synth';
+  inSel.value = S.input; outSel.value = S.output;
+  ins.forEach(i => i.onmidimessage = onMidiMessage);
+  const dot = $('midiDot');
+  dot.classList.toggle('ok', ins.length > 0);
+  dot.title = ins.length ? 'Verbonden: ' + ins.map(i => i.name).join(', ') : 'Geen MIDI-apparaat gevonden – sluit je piano aan via USB';
+}
+if (navigator.requestMIDIAccess) {
+  navigator.requestMIDIAccess({ sysex: false }).then(m => { midiAccess = m; refreshMidi(); m.onstatechange = refreshMidi; })
+    .catch(err => { $('midiDot').title = 'MIDI-toegang geweigerd: ' + err.message; });
+} else {
+  $('midiDot').title = 'Deze browser ondersteunt geen Web MIDI – gebruik Chrome of Edge';
+  $('midiDot').style.background = '#ff5a5a';
+}
+
+/* ---------------- computertoetsenbord als reserve ---------------- */
+const KB = 'awsedftgyhujkolp;\''; let kbBase = 60; const kbDown = new Set();
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'number') return;
+  const modal = document.querySelector('.modal.show');
+  if (modal) {
+    if (e.key === 'Escape') { modal.classList.remove('show'); if (modal.id === 'cal') stopCal(); return; }
+    if (modal.id === 'fc') { if (e.code === 'Space' || e.key === 'Home') { e.preventDefault(); return; } }
+    else if (modal.id !== 'cal') return;
+    if (e.code === 'Space') { e.preventDefault(); if (cal.active && !e.repeat) noteOn(0, 100, e.timeStamp); return; }
+  }
+  if (e.key === 'Shift' && !e.repeat) { userPedal = true; pedalChanged(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); return; }
+  if (e.key === 'Home') { rewind(); return; }
+  if (e.key === 'z') { kbBase = Math.max(LOW, kbBase - 12); return; }
+  if (e.key === 'x') { kbBase = Math.min(HIGH - 12, kbBase + 12); return; }
+  const i = KB.indexOf(e.key.toLowerCase());
+  if (i >= 0 && !e.repeat && !kbDown.has(e.key)) { kbDown.add(e.key); noteOn(kbBase + i, 100, e.timeStamp); }
+});
+addEventListener('keyup', e => {
+  if (e.key === 'Shift') { userPedal = false; pedalChanged(); return; }
+  const i = KB.indexOf(e.key.toLowerCase());
+  if (i >= 0) { kbDown.delete(e.key); noteOff(kbBase + i); }
+});
+
+/* ---------------- tekenen ---------------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0;
+function geometry() {
+  const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) {
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); W = r.width; H = r.height;
+}
+function keyX() {
+  const whites = []; for (let p = LOW; p <= HIGH; p++) if (!isBlack(p)) whites.push(p);
+  const ww = W / whites.length, bw = ww * 0.62, map = {};
+  let wi = 0;
+  for (let p = LOW; p <= HIGH; p++) {
+    if (isBlack(p)) map[p] = { x: wi * ww - bw / 2, w: bw, black: true };
+    else { map[p] = { x: wi * ww, w: ww, black: false }; wi++; }
+  }
+  return { map, ww };
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+function draw() {
+  geometry();
+  const { map: K, ww } = keyX();
+  const kbH = Math.min(H * 0.24, ww * 5.2), kbTop = H - kbH;
+  const sheetOn = !!(song && song.sheet && S.view !== 'fall');
+  const top0 = sheetOn ? 44 : 0;
+  const sheetH = !sheetOn ? 0 : S.view === 'sheet' ? kbTop - top0 : Math.min(24 * 10.5, (kbTop - top0) * 0.5);
+  const fallTop = top0 + sheetH;
+  const pps = Math.max(1, kbTop - fallTop) / S.look;
+  const yOf = t => kbTop - (t - playhead) * pps;
+  const nowH = performance.now();
+  const hintOK = S.view !== 'sheet' || (waiting && nowH - waitStart > 4000);
+  ctx.fillStyle = '#12141a'; ctx.fillRect(0, 0, W, H);
+  if (sheetOn) drawSheet(top0, sheetH, hintOK);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, fallTop, W, Math.max(0, kbTop - fallTop)); ctx.clip();
+
+  // octaafbanen
+  for (let p = LOW; p <= HIGH; p++) if (p % 12 === 0 || p % 12 === 5) {
+    ctx.fillStyle = p % 12 === 0 ? '#2a2e3d' : '#1d2029';
+    ctx.fillRect(K[p].x, 0, 1, kbTop);
+  }
+  if (song && S.view !== 'sheet') {
+    // herhaalgebied
+    if (S.loop) {
+      const [a, b] = loopTimes();
+      const y1 = yOf(a), y2 = yOf(b);
+      ctx.fillStyle = 'rgba(255,181,71,0.06)'; ctx.fillRect(0, Math.max(0, y2), W, Math.min(kbTop, y1) - Math.max(0, y2));
+      ctx.fillStyle = '#ffb547';
+      if (y1 > 0 && y1 < kbTop) ctx.fillRect(0, y1 - 1, W, 2);
+      if (y2 > 0 && y2 < kbTop) ctx.fillRect(0, y2 - 1, W, 2);
+    }
+    // maatstrepen
+    ctx.font = '11px sans-serif'; ctx.textBaseline = 'bottom';
+    song.bars.forEach((t, i) => {
+      const y = yOf(t); if (y < 0 || y > kbTop) return;
+      ctx.fillStyle = '#303548'; ctx.fillRect(0, y, W, 1);
+      if (i < song.bars.length - 1) { ctx.fillStyle = '#5c6178'; ctx.fillText(i + 1, 4, y - 2); }
+    });
+    // pedaal uit het bestand: strook rechts
+    ctx.fillStyle = 'rgba(255,181,71,.6)';
+    for (const [s0, e0] of song.pedSegs) {
+      const y1 = Math.min(kbTop, yOf(s0)), y2 = Math.max(0, yOf(e0) + 2);
+      if (y1 > y2) ctx.fillRect(W - 7, y2, 5, y1 - y2);
+    }
+    // noten
+    const tMin = playhead - 0.5, tMax = playhead + S.look + 0.1;
+    for (const n of song.notes) {
+      if (n.start > tMax) break;
+      if (n.end < tMin) continue;
+      const pc = Math.min(HIGH, Math.max(LOW, n.disp)), k = K[pc];
+      const y1 = Math.min(kbTop, yOf(n.start)), y2 = Math.max(-5, yOf(n.end));
+      if (y1 <= y2) continue;
+      const pr = practiced(n);
+      let col = COL[n.hand];
+      ctx.globalAlpha = n.out ? 0.3 : pr ? 1 : 0.32;
+      ctx.fillStyle = n.hit ? '#9ff0c8' : col;
+      rr(k.x + 1.5, y2, k.w - 3, y1 - y2, Math.min(5, k.w / 3)); ctx.fill();
+      if (n.missed) { ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 2; ctx.stroke(); }
+      else if (k.black) { ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke(); }
+      if (pr && !n.out && y1 - y2 > 16 && k.w > 13) {
+        ctx.globalAlpha = 1; ctx.fillStyle = n.finger ? 'rgba(0,0,0,.8)' : 'rgba(0,0,0,.6)';
+        ctx.font = n.finger ? `700 ${Math.min(14, k.w * 0.6)}px sans-serif` : `${Math.min(11, k.w * 0.45)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.fillText(n.finger || NAMES[n.disp % 12].replace('#', '♯'), k.x + k.w / 2, y1 - 3); ctx.textAlign = 'left';
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+  // speellijn
+  ctx.fillStyle = waiting ? '#ffb547' : '#4a4f66'; ctx.fillRect(0, kbTop - 2, W, 2);
+
+  // toetsenbord
+  const now = performance.now();
+  const g = groups[gIdx];
+  const expect = new Map();
+  if (song && g && hintOK && S.mode !== 'listen' && g.time - playhead < 0.6 * S.tempo / 100 + 0.05) for (const n of g.notes) if (!g.hit.has(n.disp)) expect.set(n.disp, n);
+  const keyFill = (p, base) => {
+    const f = flash.get(p);
+    if (f && f.until > now) return f.color.length > 7 ? null : f.color;
+    if (held.has(p)) return '#ffb547';
+    if (expect.has(p)) return COL[expect.get(p).hand];
+    if (autoActive.has(p) && S.mode === 'listen') return COL[autoHand.get(p)];
+    if (autoActive.has(p)) return isBlack(p) ? '#556' : '#c9cde0';
+    return base;
+  };
+  for (let p = LOW; p <= HIGH; p++) {
+    const k = K[p]; if (k.black) continue;
+    ctx.fillStyle = keyFill(p, '#f4f4f0') || '#f4f4f0';
+    ctx.fillRect(k.x + 0.5, kbTop, k.w - 1, kbH);
+    if (expect.has(p) && !held.has(p)) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(k.x + 0.5, kbTop + kbH * 0.55, k.w - 1, kbH * 0.45); }
+    if (p % 12 === 0) { ctx.fillStyle = '#777'; ctx.font = `${Math.min(11, ww * 0.42)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(nn(p), k.x + k.w / 2, H - 4); ctx.textAlign = 'left'; }
+  }
+  for (let p = LOW; p <= HIGH; p++) {
+    const k = K[p]; if (!k.black) continue;
+    ctx.fillStyle = keyFill(p, '#1a1a1f') || '#1a1a1f';
+    rr(k.x, kbTop, k.w, kbH * 0.62, [0, 0, 3, 3]); ctx.fill();
+  }
+  // vingerzetting op de toetsen die je nu moet spelen
+  for (const [p, n] of expect) {
+    if (!n.finger || !K[p]) continue;
+    const k = K[p], cy = kbTop + (k.black ? kbH * 0.42 : kbH * 0.72), r = Math.min(10, k.w * 0.42);
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(k.x + k.w / 2, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(r * 1.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.finger, k.x + k.w / 2, cy + 0.5); ctx.textAlign = 'left';
+  }
+  // wachtmelding
+  if (waiting && g && !hintOK) {
+    ctx.font = '600 15px sans-serif'; const txt = 'Lees de noot op de balk… (hulp na 4 s)', tw = ctx.measureText(txt).width;
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(W / 2 - tw / 2 - 12, kbTop - 48, tw + 24, 30, 8); ctx.fill();
+    ctx.fillStyle = '#ffb547'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, W / 2, kbTop - 33); ctx.textAlign = 'left';
+  } else if (waiting && g) {
+    const todo = [...g.pitches].filter(p => !g.hit.has(p)).sort((a, b) => a - b).map(nn).join('  ');
+    const txt = 'Speel: ' + todo;
+    ctx.font = '600 18px sans-serif'; const tw = ctx.measureText(txt).width;
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(W / 2 - tw / 2 - 14, kbTop - 54, tw + 28, 34, 8); ctx.fill();
+    ctx.fillStyle = '#ffb547'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, W / 2, kbTop - 37); ctx.textAlign = 'left';
+  }
+  // oordelen boven de toetsen
+  const nowF = performance.now();
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i], age = (nowF - f.t) / 750;
+    if (age >= 1) { floaters.splice(i, 1); continue; }
+    const kk = K[Math.min(HIGH, Math.max(LOW, f.p))];
+    ctx.globalAlpha = 1 - age * age; ctx.font = '700 13px sans-serif'; ctx.fillStyle = f.col;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(f.txt, Math.min(W - 40, Math.max(40, kk.x + kk.w / 2)), kbTop - 12 - age * 45);
+  }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  // timingbalk (alleen bij doorspelen)
+  if (song && S.mode === 'play') {
+    const bw = 220, bx = W - bw - 46, by = !sheetOn ? 66 : S.view === 'sheet' ? kbTop - 100 : fallTop + 14, R = 150, X = ms => bx + bw / 2 + Math.max(-R, Math.min(R, ms)) / R * bw / 2;
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; rr(bx - 34, by - 6, bw + 68, 40, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(79,156,255,.3)'; ctx.fillRect(bx, by + 5, bw, 6);
+    ctx.fillStyle = 'rgba(60,207,142,.45)'; ctx.fillRect(X(-90), by + 5, X(90) - X(-90), 6);
+    ctx.fillStyle = 'rgba(255,213,74,.6)'; ctx.fillRect(X(-40), by + 5, X(40) - X(-40), 6);
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw / 2 - 1, by, 2, 16);
+    for (const r of recent) {
+      const age = (nowF - r.t) / 8000; if (age >= 1) continue;
+      ctx.globalAlpha = 1 - age; ctx.fillStyle = r.col; ctx.fillRect(X(r.ms) - 1.5, by - 1, 3, 18);
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = '10px sans-serif'; ctx.fillStyle = '#8b90a3'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right'; ctx.fillText('vroeg', bx - 4, by + 8);
+    ctx.textAlign = 'left'; ctx.fillText('laat', bx + bw + 4, by + 8);
+    const last15 = recent.slice(-15);
+    if (last15.length) {
+      const m = last15.reduce((x, r) => x + r.ms, 0) / last15.length;
+      ctx.textAlign = 'center'; ctx.fillText(fmtMs(m), bx + bw / 2, by + 26); ctx.textAlign = 'left';
+    }
+  }
+  // pedaal-indicator
+  if (userPedal) {
+    ctx.font = '600 13px sans-serif'; ctx.fillStyle = '#ffb547'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText('▼ pedaal', W - 14, kbTop - 8); ctx.textAlign = 'left';
+  }
+  // aftellen
+  if (song && playing && playhead < countUntil) {
+    const startC = countUntil - prerollFor(countUntil) - 1e-6;
+    const n = song.beats.filter(b => b.t >= startC && b.t < countUntil - 1e-6 && b.t <= playhead + 1e-6).length;
+    if (n > 0) {
+      ctx.font = `700 ${Math.round(Math.min(130, H * 0.2))}px sans-serif`; ctx.fillStyle = 'rgba(255,181,71,.85)';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, W / 2, S.view === 'both' && sheetOn ? (fallTop + kbTop) / 2 : kbTop * 0.45); ctx.textAlign = 'left';
+    }
+  }
+}
+
+/* ================= muziekschrift: hulpfuncties ================= */
+const STEPS = 'CDEFGAB', STEP_SEMI = [0, 2, 4, 5, 7, 9, 11];
+const PAPER = '#f4f0e6', INK = '#1d1e24', FINGER_COL = '#8a3fd1';
+function keyAlter(si, fifths) {
+  const s = STEPS[si];
+  if (fifths > 0) return 'FCGDAEB'.indexOf(s) < fifths ? 1 : 0;
+  if (fifths < 0) return 'BEADGCF'.indexOf(s) < -fifths ? -1 : 0;
+  return 0;
+}
+// MIDI-toonhoogte -> geschreven noot (d = diatonische index: octaaf*7 + stap)
+function spell(p, fifths) {
+  const pc = ((p % 12) + 12) % 12, oct = Math.floor(p / 12) - 1;
+  const sh = [[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]];
+  const fl = [[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
+  const [si, alter] = (fifths < 0 ? fl : sh)[pc];
+  return { d: oct * 7 + si, alter };
+}
+const ACCN = { '-2': '♭♭', '-1': '♭', '0': '', '1': '♯', '2': '×' };
+const spelledName = (d, alter) => STEPS[((d % 7) + 7) % 7] + ACCN[alter] + Math.floor(d / 7);
+// welke voortekens moeten getekend worden (toonsoort + eerder in de maat)
+function markAccidentals(glyphs, keys) {
+  let bar = -1, mem = null;
+  for (const g of glyphs) {
+    if (g.rest) continue;
+    if (g.bar !== bar) { bar = g.bar; mem = { U: new Map(), D: new Map() }; }
+    const m = mem[g.box], exp = m.has(g.d) ? m.get(g.d) : keyAlter(((g.d % 7) + 7) % 7, keys[g.bar] || 0);
+    g.acc = g.alter !== exp && !g.tieStop ? g.alter : null;
+    m.set(g.d, g.alter);
+  }
+}
+const QT = [[4,'whole',0],[3,'half',1],[2,'half',0],[1.5,'quarter',1],[1,'quarter',0],[0.75,'eighth',1],[0.5,'eighth',0],[0.25,'16th',0],[0.125,'32nd',0]];
+function quantType(q) {
+  let best = QT[0], bd = 1e9;
+  for (const x of QT) { const dd = Math.abs(Math.log(Math.max(q, 0.01) / x[0])); if (dd < bd) { bd = dd; best = x; } }
+  return [best[1], best[2]];
+}
+
+/* ================= MusicXML (.musicxml / .xml / .mxl) ================= */
+async function unzipMxl(buf) {
+  const d = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (d.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Geen geldig .mxl-bestand');
+  const cnt = d.getUint16(e + 10, true); let p = d.getUint32(e + 16, true);
+  const files = {};
+  for (let k = 0; k < cnt && d.getUint32(p, true) === 0x02014b50; k++) {
+    const nlen = d.getUint16(p + 28, true), xlen = d.getUint16(p + 30, true), clen = d.getUint16(p + 32, true);
+    files[dec.decode(u8.subarray(p + 46, p + 46 + nlen))] = { method: d.getUint16(p + 10, true), csize: d.getUint32(p + 20, true), off: d.getUint32(p + 42, true) };
+    p += 46 + nlen + xlen + clen;
+  }
+  const read = async name => {
+    const f = files[name], ln = d.getUint16(f.off + 26, true), lx = d.getUint16(f.off + 28, true);
+    const data = u8.subarray(f.off + 30 + ln + lx, f.off + 30 + ln + lx + f.csize);
+    if (f.method === 0) return dec.decode(data);
+    if (f.method !== 8) throw new Error('Onbekende compressie in .mxl');
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  let root = null;
+  if (files['META-INF/container.xml']) { const m = (await read('META-INF/container.xml')).match(/full-path="([^"]+)"/); if (m && files[m[1]]) root = m[1]; }
+  if (!root) root = Object.keys(files).find(n => !n.startsWith('META-INF') && /\.(xml|musicxml)$/i.test(n));
+  if (!root) throw new Error('Geen partituur gevonden in het .mxl-bestand');
+  return read(root);
+}
+async function gzB64(text) { return toB64(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
+async function ungzB64(b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+// herhalingstekens en volta's (1e/2e keer) uitschrijven tot een lineaire volgorde van maten
+function expandRepeats(M) {
+  const order = []; let i = 0, start = 0, pass = 1, jumped = false;
+  while (i < M.length && order.length < 4000) {
+    const m = M[i];
+    if (m.fwd && !jumped) { start = i; pass = 1; }
+    jumped = false;
+    if (m.ending && !m.ending.includes(pass)) { i++; continue; }
+    order.push(i);
+    if (m.bwd && pass < (m.times || 2)) { pass++; i = start; jumped = true; continue; }
+    if (m.bwd || (m.endStop && m.ending)) { start = i + 1; pass = 1; }
+    i++;
+  }
+  return order;
+}
+function parseMusicXML(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Ongeldig MusicXML-bestand');
+  const root = doc.documentElement;
+  if (root.nodeName === 'score-timewise') throw new Error('MusicXML "timewise" wordt niet ondersteund');
+  if (root.nodeName !== 'score-partwise') throw new Error('Geen MusicXML-partituur gevonden');
+  const kids = (el, n) => el ? [...el.children].filter(c => c.nodeName === n) : [];
+  const kid = (el, n) => el ? [...el.children].find(c => c.nodeName === n) : undefined;
+  const txt = (el, n, def) => { const k = kid(el, n); return k ? k.textContent.trim() : def; };
+  const names = {};
+  for (const sp of root.getElementsByTagName('score-part')) names[sp.getAttribute('id')] = txt(sp, 'part-name', '');
+  const UNIT = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125 };
+  const M = [], ev = [];
+  kids(root, 'part').forEach((part, pi) => {
+    let div = 1, fifths = 0, num = 4, den = 4, staves = 1, vel = 80, openEnd = null;
+    const clef = {};
+    const pname = names[part.getAttribute('id')] || 'Partij ' + (pi + 1);
+    kids(part, 'measure').forEach((meas, mi) => {
+      const m = M[mi] || (M[mi] = { len: 0, implicit: meas.getAttribute('implicit') === 'yes' });
+      if (pi === 0) m.ending = openEnd;
+      let pos = 0, maxPos = 0, lastStart = 0;
+      for (const el of meas.children) {
+        const nm = el.nodeName;
+        if (nm === 'attributes') {
+          div = +txt(el, 'divisions', div) || div;
+          const k = kid(el, 'key'); if (k) fifths = +txt(k, 'fifths', 0) || 0;
+          const t = kid(el, 'time');
+          if (t) { num = String(txt(t, 'beats', '4')).split('+').reduce((a, b) => a + (+b || 0), 0) || 4; den = +txt(t, 'beat-type', 4) || 4; }
+          staves = +txt(el, 'staves', staves) || staves;
+          for (const c of kids(el, 'clef')) clef[+(c.getAttribute('number') || 1)] = txt(c, 'sign', 'G') === 'F' ? 'F' : 'G';
+        } else if (nm === 'note') {
+          if (kid(el, 'grace') || kid(el, 'cue')) continue;
+          const dur = (+txt(el, 'duration', 0) || 0) / div, chord = !!kid(el, 'chord');
+          const start = chord ? lastStart : pos;
+          if (!chord) { lastStart = pos; pos += dur; if (pos > maxPos) maxPos = pos; }
+          const staff = +txt(el, 'staff', 1) || 1;
+          const g = { pi, mi, off: start, dur, staff, staves, pname, chord, vel,
+            voice: pi + ':' + txt(el, 'voice', '1'), type: txt(el, 'type', null), dots: kids(el, 'dot').length,
+            stem: txt(el, 'stem', null), clef: clef[staff] || (staff > 1 ? 'F' : 'G') };
+          const rest = kid(el, 'rest');
+          if (rest) {
+            if (el.getAttribute('print-object') === 'no') continue;
+            g.rest = true; g.measureRest = rest.getAttribute('measure') === 'yes' || !g.type;
+          } else {
+            const pe = kid(el, 'pitch'); if (!pe) continue;
+            const step = txt(pe, 'step', 'C'), si = Math.max(0, STEPS.indexOf(step));
+            const alter = Math.round(+txt(pe, 'alter', 0) || 0), oct = +txt(pe, 'octave', 4);
+            g.d = oct * 7 + si; g.alter = alter; g.midi = 12 * (oct + 1) + STEP_SEMI[si] + alter;
+            const nots = kid(el, 'notations');
+            const ties = kids(el, 'tie').map(t => t.getAttribute('type')).concat(kids(nots, 'tied').map(t => t.getAttribute('type')));
+            g.tieStart = ties.includes('start'); g.tieStop = ties.includes('stop');
+            const f = nots && nots.getElementsByTagName('fingering')[0];
+            if (f && /^\d/.test(f.textContent.trim())) g.finger = parseInt(f.textContent.trim());
+            g.beams = {}; for (const b of kids(el, 'beam')) g.beams[b.getAttribute('number') || '1'] = b.textContent.trim();
+            const dyn = el.getAttribute('dynamics'); if (dyn) g.vel = Math.max(20, Math.min(127, Math.round(+dyn * 0.9)));
+          }
+          ev.push(g);
+        } else if (nm === 'backup') pos = Math.max(0, pos - (+txt(el, 'duration', 0) || 0) / div);
+        else if (nm === 'forward') { pos += (+txt(el, 'duration', 0) || 0) / div; if (pos > maxPos) maxPos = pos; }
+        else if (nm === 'direction' || nm === 'sound') {
+          const snd = nm === 'sound' ? el : kid(el, 'sound');
+          let bpm = snd ? +snd.getAttribute('tempo') : 0;
+          if (!bpm && nm === 'direction') {
+            const mt = el.getElementsByTagName('metronome')[0];
+            if (mt) { const pm = +txt(mt, 'per-minute', 0); if (pm) bpm = pm * (UNIT[txt(mt, 'beat-unit', 'quarter')] || 1) * (kid(mt, 'beat-unit-dot') ? 1.5 : 1); }
+          }
+          if (bpm > 0) ev.push({ kind: 'tempo', mi, off: pos, bpm });
+          if (snd && snd.getAttribute('dynamics')) vel = Math.max(20, Math.min(127, Math.round(+snd.getAttribute('dynamics') * 0.9)));
+          if (nm === 'direction') for (const pd of el.getElementsByTagName('pedal')) ev.push({ kind: 'pedal', mi, off: pos, type: pd.getAttribute('type') });
+        } else if (nm === 'barline' && pi === 0) {
+          const rp = kid(el, 'repeat');
+          if (rp) { if (rp.getAttribute('direction') === 'forward') m.fwd = true; else { m.bwd = true; m.times = +rp.getAttribute('times') || 2; } }
+          const en = kid(el, 'ending');
+          if (en) {
+            if (en.getAttribute('type') === 'start') { openEnd = (en.getAttribute('number') || '1').split(/[,\s]+/).map(Number).filter(x => x); m.ending = openEnd; }
+            else { m.ending = m.ending || openEnd; m.endStop = true; openEnd = null; }
+          }
+        }
+      }
+      m.len = Math.max(m.len, maxPos);
+      if (pi === 0) { m.num = num; m.den = den; m.fifths = fifths; }
+    });
+  });
+  if (!M.length) throw new Error('Geen maten gevonden in de partituur');
+  for (const m of M) { const sig = (m.num || 4) * 4 / (m.den || 4); m.qlen = m.implicit && m.len > 0 ? m.len : Math.max(m.len, sig); }
+  const order = expandRepeats(M);
+  const occ = []; let q = 0;
+  for (const mi of order) { occ.push(q); q += M[mi].qlen; }
+  const byM = {};
+  for (const e of ev) (byM[e.mi] || (byM[e.mi] = [])).push(e);
+  for (const k in byM) byM[k].sort((a, b) => a.off - b.off);
+  // tempokaart (in kwartnoten)
+  const tempos = [];
+  order.forEach((mi, k) => { for (const e of byM[mi] || []) if (e.kind === 'tempo') tempos.push({ q: occ[k] + e.off, bpm: e.bpm }); });
+  tempos.sort((a, b) => a.q - b.q);
+  if (!tempos.length || tempos[0].q > 0) tempos.unshift({ q: 0, bpm: tempos.length ? tempos[0].bpm : 100 });
+  const ts = []; let sec = 0;
+  tempos.forEach((t, i) => { if (i) sec += (t.q - tempos[i - 1].q) * 60 / tempos[i - 1].bpm; ts.push({ q: t.q, sec, bpm: t.bpm }); });
+  const q2s = x => { let lo = 0, hi = ts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ts[m].q <= x + 1e-9) lo = m; else hi = m - 1; } const s = ts[lo]; return s.sec + (x - s.q) * 60 / s.bpm; };
+  // noten en tekens per uitgeschreven maat
+  const notes = [], glyphs = [], pedal = [], tracks = [], tieOpen = new Map(), beamOpen = new Map();
+  order.forEach((mi, k) => {
+    const base = occ[k], lastHead = new Map();
+    for (const e of byM[mi] || []) {
+      const tq = base + e.off, t = q2s(tq);
+      if (e.kind === 'tempo') continue;
+      if (e.kind === 'pedal') {
+        if (e.type === 'start') pedal.push({ t, down: true });
+        else if (e.type === 'stop') pedal.push({ t, down: false });
+        else if (e.type === 'change') { pedal.push({ t: t - 0.001, down: false }); pedal.push({ t, down: true }); }
+        continue;
+      }
+      const box = e.staves >= 2 ? (e.staff === 1 ? 'U' : 'D') : (e.clef === 'F' ? 'D' : 'U');
+      const g = { t, end: q2s(tq + e.dur), box, clef: e.clef, bar: k, voice: e.voice, type: e.type, dots: e.dots, stem: e.stem };
+      if (e.rest) {
+        Object.assign(g, { rest: true, measureRest: e.measureRest });
+        if (e.measureRest) { g.t = q2s(base); g.end = q2s(base + M[mi].qlen); }
+        glyphs.push(g); continue;
+      }
+      Object.assign(g, { d: e.d, alter: e.alter, midi: e.midi, finger: e.finger, tieStart: e.tieStart, tieStop: e.tieStop, beams: e.beams });
+      const tk = e.pi * 2 + Math.min(e.staff, 2) - 1;
+      if (!tracks[tk]) tracks[tk] = { idx: tk, name: e.pname + (e.staves >= 2 ? (e.staff === 1 ? ' – rechts' : ' – links') : '') };
+      const tkey = e.pi + '|' + e.staff + '|' + e.midi, prev = e.tieStop ? tieOpen.get(tkey) : null;
+      if (prev) { prev.note.end = Math.max(prev.note.end, g.end); prev.tieTo = g; g.note = prev.note; }
+      else { const n = { pitch: e.midi, start: t, end: Math.max(g.end, t + 0.03), vel: e.vel, track: tk, ch: 0, finger: e.finger, glyph: g }; notes.push(n); g.note = n; }
+      if (e.tieStart) tieOpen.set(tkey, g); else tieOpen.delete(tkey);
+      if (e.chord && lastHead.get(e.voice)) g.head = lastHead.get(e.voice);
+      else {
+        g.head = g; lastHead.set(e.voice, g);
+        const b1 = e.beams['1'];
+        if (b1 === 'begin') { const grp = [g]; g.beam = grp; beamOpen.set(e.voice, grp); }
+        else if ((b1 === 'continue' || b1 === 'end') && beamOpen.has(e.voice)) {
+          const grp = beamOpen.get(e.voice); grp.push(g); g.beam = grp;
+          if (b1 === 'end') beamOpen.delete(e.voice);
+        }
+      }
+      glyphs.push(g);
+    }
+  });
+  glyphs.sort((a, b) => a.t - b.t);
+  const keys = order.map(mi => M[mi].fifths || 0), sigs = order.map(mi => [M[mi].num || 4, M[mi].den || 4]);
+  markAccidentals(glyphs, keys);
+  const bars = occ.map(q2s); bars.push(q2s(q));
+  return { notes, bars, barNum: sigs.map(s => s[0]), barDen: sigs.map(s => s[1]), tracks, pedal,
+    sheet: { glyphs, keys, sigs, xml: true, fingers: notes.some(n => n.finger) }, expanded: order.length !== M.length };
+}
+
+// notenbalk benaderen uit een MIDI-bestand (ritme is een schatting)
+function buildMidiSheet() {
+  if (!song || (song.sheet && song.sheet.xml)) return;
+  const fifths = song.keyFifths || 0, nb = song.bars.length - 1, glyphs = [];
+  for (const n of song.notes) {
+    const bar = Math.min(nb - 1, Math.max(0, barOf(n.start) - 1));
+    const num = song.barNum[bar] || 4, den = (song.barDen && song.barDen[bar]) || 4;
+    const qSec = (song.bars[bar + 1] - song.bars[bar]) / (num * 4 / den);
+    const [type, dots] = quantType((n.end - n.start) / qSec);
+    const { d, alter } = spell(n.pitch, fifths), box = n.hand === 'L' ? 'D' : 'U';
+    const g = { t: n.start, end: n.end, box, clef: box === 'U' ? 'G' : 'F', bar, voice: box, type, dots, d, alter, midi: n.pitch, finger: n.finger, note: n };
+    n.glyph = g; glyphs.push(g);
+  }
+  glyphs.sort((a, b) => a.t - b.t);
+  const last = {};
+  for (const g of glyphs) { const h = last[g.box]; if (h && g.t - h.t < 0.03) g.head = h; else { g.head = g; last[g.box] = g; } }
+  const keys = Array(nb).fill(fifths);
+  markAccidentals(glyphs, keys);
+  song.sheet = { glyphs, keys, sigs: song.barNum.map((x, i) => [x, (song.barDen && song.barDen[i]) || 4]), xml: false, fingers: song.notes.some(n => n.finger) };
+}
+
+/* ---------------- tekenen van muziekschrift ---------------- */
+function nHead(c, x, y, sp, filled) {
+  c.save(); c.translate(x, y); c.rotate(-0.35); c.beginPath();
+  if (filled) { c.ellipse(0, 0, sp * 0.62, sp * 0.43, 0, 0, Math.PI * 2); c.fill(); }
+  else { c.ellipse(0, 0, sp * 0.54, sp * 0.35, 0, 0, Math.PI * 2); c.lineWidth = sp * 0.17; c.stroke(); }
+  c.restore();
+}
+function ledgers(c, x, pos, ybot, sp, rx) {
+  for (let k = -2; k >= pos; k -= 2) c.fillRect(x - rx * 1.6, Math.round(ybot - k * sp / 2) - 0.6, rx * 3.2, 1.3);
+  for (let k = 10; k <= pos; k += 2) c.fillRect(x - rx * 1.6, Math.round(ybot - k * sp / 2) - 0.6, rx * 3.2, 1.3);
+}
+function accGlyph(c, alter, x, y, sp) {
+  const ch = { '-2': '♭♭', '-1': '♭', '0': '♮', '1': '♯', '2': '×' }[alter];
+  c.font = `${Math.round(sp * 2.1)}px "Apple Symbols", "Segoe UI Symbol", serif`;
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  c.fillText(ch, x, y + (alter < 0 ? -sp * 0.35 : 0));
+  c.textAlign = 'left';
+}
+function drawClef(c, clef, x, top, sp) {
+  c.font = `${Math.round(sp * (clef === 'G' ? 6.6 : 4.1))}px "Apple Symbols", "Segoe UI Symbol", "Noto Music", serif`;
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  if (clef === 'G') c.fillText('𝄞', x, top + 4.9 * sp);
+  else c.fillText('𝄢', x, top + 3.05 * sp);
+}
+const SHARP_D = [38, 35, 39, 36, 33, 37, 34], FLAT_D = [34, 37, 33, 36, 32, 35, 31];
+function drawKeySig(c, fifths, clef, x, ybot, sp) {
+  const list = fifths > 0 ? SHARP_D : FLAT_D, base = clef === 'F' ? 18 : 30, off = clef === 'F' ? 14 : 0;
+  for (let i = 0; i < Math.abs(fifths); i++) accGlyph(c, fifths > 0 ? 1 : -1, x + (i + 1) * sp * 1.0, ybot - (list[i] - off - base) * sp / 2, sp);
+}
+function restGlyph(c, type, x, top, sp) {
+  const y = top + 2 * sp;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  if (type === 'whole' || !type) { c.fillRect(x - 0.6 * sp, top + sp, 1.2 * sp, 0.5 * sp); return; }
+  if (type === 'half') { c.fillRect(x - 0.6 * sp, y - 0.5 * sp, 1.2 * sp, 0.5 * sp); return; }
+  if (type === 'quarter') {
+    c.lineWidth = sp * 0.3; c.beginPath();
+    c.moveTo(x - 0.25 * sp, y - 1.5 * sp); c.lineTo(x + 0.4 * sp, y - 0.7 * sp); c.lineTo(x - 0.2 * sp, y - 0.05 * sp);
+    c.lineTo(x + 0.45 * sp, y + 0.75 * sp); c.quadraticCurveTo(x - 0.55 * sp, y + 0.35 * sp, x + 0.05 * sp, y + 1.35 * sp);
+    c.stroke(); return;
+  }
+  const n = { eighth: 1, '16th': 2, '32nd': 3 }[type] || 1;
+  c.lineWidth = sp * 0.16; c.beginPath();
+  c.moveTo(x + 0.55 * sp, y - 0.9 * sp); c.lineTo(x - 0.05 * sp - (n - 1) * 0.25 * sp, y + (0.9 + (n - 1)) * sp); c.stroke();
+  for (let k = 0; k < n; k++) {
+    const by = y - 0.75 * sp + k * sp, bx = x - 0.3 * sp - k * 0.25 * sp;
+    c.beginPath(); c.arc(bx, by, sp * 0.24, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(bx, by + 0.1 * sp); c.quadraticCurveTo(bx + 0.4 * sp, by + 0.35 * sp, x + 0.55 * sp - k * 0.25 * sp, by - 0.15 * sp); c.stroke();
+  }
+}
+function lowerBound(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].t < t) lo = m + 1; else hi = m; } return lo; }
+
+// meelopende piano-notenbalk (vioolsleutel boven, bassleutel onder)
+function drawSheet(y0, h, hintOK) {
+  const sheet = song.sheet, gl = sheet.glyphs;
+  const sp = Math.max(5, Math.min(S.view === 'sheet' ? 15 : 10.5, h / 24));
+  const top = y0 + (h - 24 * sp) / 2;
+  const uTop = top + 5.5 * sp, uBot = uTop + 4 * sp, dTop = uBot + 6 * sp, dBot = dTop + 4 * sp;
+  const bot = { U: uBot, D: dBot }, base = cl => cl === 'F' ? 18 : 30;
+  const yd = g => bot[g.box] - (g.d - base(g.clef)) * sp / 2, rx = sp * 0.62;
+  ctx.fillStyle = PAPER; ctx.fillRect(0, y0, W, h);
+  ctx.fillStyle = INK;
+  for (const b of [uTop, dTop]) for (let i = 0; i < 5; i++) ctx.fillRect(0, Math.round(b + i * sp), W, 1);
+  const cb = Math.max(0, Math.min(song.bars.length - 2, barOf(Math.max(playhead, 0)) - 1));
+  const fifths = sheet.keys[cb] || 0, [tn, td] = sheet.sigs[cb] || [4, 4];
+  const left = sp * (7.6 + Math.abs(fifths)), xHead = left + 3.2 * sp;
+  const pps = 7 * sp / (song.qSec || 0.5) * 3 / S.look;
+  const X = t => xHead + (t - playhead) * pps;
+  const tFrom = playhead - (xHead - left) / pps - 0.3, tTo = playhead + (W - xHead) / pps + 0.3;
+  ctx.save(); ctx.beginPath(); ctx.rect(left, y0, W - left, h); ctx.clip();
+  if (S.loop) {
+    const [a, b] = loopTimes();
+    ctx.fillStyle = 'rgba(255,181,71,.2)'; ctx.fillRect(X(a) - 1.4 * sp, uTop - 2 * sp, X(b) - X(a), dBot - uTop + 4 * sp);
+  }
+  song.bars.forEach((t, i) => {
+    if (t < tFrom || t > tTo) return;
+    const x = Math.round(X(t) - 1.4 * sp);
+    ctx.fillStyle = INK; ctx.fillRect(x, uTop, 1.3, dBot - uTop);
+    if (i < song.bars.length - 1) {
+      ctx.font = `${Math.round(sp * 1.05)}px sans-serif`; ctx.fillStyle = '#8a8170'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText(i + 1, x + 2, uTop - sp * 3.2);
+    }
+  });
+  // zichtbare tekens
+  const vis = [];
+  for (let i = Math.max(0, lowerBound(gl, tFrom - 8)); i < gl.length && gl[i].t <= tTo; i++) if (gl[i].end >= tFrom || gl[i].t >= tFrom) vis.push(gl[i]);
+  const cur = S.mode !== 'listen' ? groups[gIdx] : null;
+  const curSet = new Set(cur ? cur.notes : []);
+  const gcol = g => {
+    const n = g.note; if (!n) return INK;
+    if (n.hit) return '#16955a';
+    if (n.missed) return '#d23b3b';
+    if (!practiced(n)) return '#a39c8c';
+    if (curSet.has(n)) return n.hand === 'R' ? '#2f6fd0' : '#178a5a';
+    return INK;
+  };
+  // rusten
+  for (const g of vis) if (g.rest) {
+    const tp = g.box === 'U' ? uTop : dTop;
+    const x = g.measureRest ? (X(g.t) + X(g.end)) / 2 - 1.4 * sp : X(g.t);
+    ctx.fillStyle = ctx.strokeStyle = '#3a3a44';
+    restGlyph(ctx, g.measureRest ? 'whole' : g.type, x, tp, sp);
+  }
+  // akkoorden opbouwen
+  const infos = new Map();
+  for (const g of vis) if (!g.rest) { const hd = g.head || g; if (!infos.has(hd)) infos.set(hd, { h: hd, ms: [] }); infos.get(hd).ms.push(g); }
+  for (const inf of infos.values()) {
+    const ms = inf.ms.sort((a, b) => a.d - b.d), h = inf.h;
+    inf.hx = X(h.t);
+    const meanPos = ms.reduce((s, g) => s + g.d - base(g.clef), 0) / ms.length;
+    inf.up = h.stem ? h.stem !== 'down' : meanPos < 4;
+    inf.yLow = yd(ms[0]); inf.yHigh = yd(ms[ms.length - 1]);
+    inf.shift = new Map();
+    const seq = inf.up ? ms : [...ms].reverse();
+    for (let i = 1; i < seq.length; i++) if (Math.abs(seq[i].d - seq[i - 1].d) === 1 && !inf.shift.get(seq[i - 1])) inf.shift.set(seq[i], inf.up ? 1 : -1);
+    inf.stemX = inf.up ? inf.hx + rx - 0.7 : inf.hx - rx + 0.7;
+    inf.tip = inf.up ? inf.yHigh - 3.5 * sp : inf.yLow + 3.5 * sp;
+  }
+  // waardestrepen (beams)
+  ctx.fillStyle = INK;
+  for (const inf of infos.values()) {
+    const h = inf.h; if (!h.beam || inf.beamed) continue;
+    const cs = h.beam.map(x => infos.get(x)).filter(Boolean);
+    if (cs.length < 2) continue;
+    const up = cs[0].up, n0 = cs[0], n1 = cs[cs.length - 1];
+    for (const c of cs) { c.up = up; c.stemX = up ? c.hx + rx - 0.7 : c.hx - rx + 0.7; c.tip = up ? c.yHigh - 3.3 * sp : c.yLow + 3.3 * sp; }
+    const slope = Math.max(-0.12, Math.min(0.12, (n1.tip - n0.tip) / Math.max(1, n1.stemX - n0.stemX)));
+    let off = 0;
+    for (const c of cs) {
+      const y = n0.tip + slope * (c.stemX - n0.stemX), lim = up ? c.yHigh - 2.6 * sp : c.yLow + 2.6 * sp;
+      off = up ? Math.min(off, lim - y) : Math.max(off, lim - y);
+    }
+    const by = x => n0.tip + off + slope * (x - n0.stemX), dir = up ? 1 : -1, th = sp * 0.48;
+    for (const c of cs) { c.tip = by(c.stemX); c.beamed = true; }
+    const bar = (xa, xb, lvl) => {
+      const ya = by(xa) + dir * lvl * sp * 0.8, yb = by(xb) + dir * lvl * sp * 0.8;
+      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb, yb + dir * th); ctx.lineTo(xa, ya + dir * th); ctx.fill();
+    };
+    bar(n0.stemX, n1.stemX, 0);
+    for (const lvl of [2, 3]) for (let i = 0; i < cs.length; i++) {
+      const b = cs[i].h.beams && cs[i].h.beams[lvl]; if (!b) continue;
+      const x = cs[i].stemX;
+      if (b === 'forward hook') bar(x, x + 1.1 * sp, lvl - 1);
+      else if (b === 'backward hook') bar(x - 1.1 * sp, x, lvl - 1);
+      else if ((b === 'begin' || b === 'continue') && cs[i + 1]) {
+        const nb2 = cs[i + 1].h.beams && cs[i + 1].h.beams[lvl];
+        if (nb2 === 'continue' || nb2 === 'end') bar(x, cs[i + 1].stemX, lvl - 1);
+      }
+    }
+  }
+  // noten, steeltjes, vlaggen, vingerzetting, overbindingen
+  for (const inf of infos.values()) {
+    const h = inf.h; let accN = 0;
+    for (const g of [...inf.ms].reverse()) {
+      const x = inf.hx + (inf.shift.get(g) || 0) * rx * 1.85, y = yd(g), pos = g.d - base(g.clef);
+      ctx.fillStyle = INK; ledgers(ctx, x, pos, bot[g.box], sp, rx);
+      ctx.fillStyle = ctx.strokeStyle = gcol(g);
+      nHead(ctx, x, y, sp, !(g.type === 'whole' || g.type === 'half' || g.type === 'breve'));
+      if (g.acc != null) { accGlyph(ctx, g.acc, inf.hx - rx - 0.3 * sp - (accN % 3) * sp * 0.95, y, sp); accN++; }
+      for (let k = 0; k < (g.dots || 0); k++) { ctx.beginPath(); ctx.arc(x + rx + 0.55 * sp + k * 0.55 * sp, pos % 2 === 0 ? y - sp / 2 : y, sp * 0.17, 0, Math.PI * 2); ctx.fill(); }
+      if (g.tieTo) {
+        const x1 = x + rx * 1.1, x2 = X(g.tieTo.t) - rx * 1.1, dy = inf.up ? 1 : -1;
+        if (x2 > x1) {
+          ctx.lineWidth = sp * 0.16; ctx.beginPath(); ctx.moveTo(x1, y + dy * sp * 0.6);
+          ctx.quadraticCurveTo((x1 + x2) / 2, y + dy * sp * 1.5, x2, y + dy * sp * 0.6); ctx.stroke();
+        }
+      }
+    }
+    if (h.type !== 'whole' && h.type !== 'breve' && h.stem !== 'none') {
+      ctx.fillStyle = ctx.strokeStyle = gcol(h);
+      const yb = inf.up ? inf.yLow : inf.yHigh;
+      ctx.fillRect(inf.stemX - 0.65, Math.min(yb, inf.tip), 1.3, Math.abs(yb - inf.tip));
+      const nf = inf.beamed ? 0 : ({ eighth: 1, '16th': 2, '32nd': 3 }[h.type] || 0);
+      ctx.lineWidth = sp * 0.3; ctx.lineCap = 'round';
+      for (let k = 0; k < nf; k++) {
+        const s = inf.up ? 1 : -1, yy = inf.tip + s * k * 0.75 * sp;
+        ctx.beginPath(); ctx.moveTo(inf.stemX, yy);
+        ctx.bezierCurveTo(inf.stemX + 0.1 * sp, yy + s * 1.1 * sp, inf.stemX + 1.4 * sp, yy + s * 1.4 * sp, inf.stemX + 0.8 * sp, yy + s * 2.8 * sp);
+        ctx.stroke();
+      }
+    }
+    const fs = inf.ms.filter(g => g.finger);
+    if (fs.length) {
+      ctx.font = `700 ${Math.round(sp * 1.25)}px sans-serif`; ctx.fillStyle = FINGER_COL; ctx.textAlign = 'center';
+      if (h.box === 'U') {
+        let y = Math.min(inf.yHigh - 0.9 * sp, inf.up ? inf.tip - 0.4 * sp : Infinity);
+        ctx.textBaseline = 'bottom';
+        for (const g of [...fs].sort((a, b) => a.d - b.d)) { ctx.fillText(g.finger, inf.hx, y); y -= sp * 1.25; }
+      } else {
+        let y = Math.max(inf.yLow + 0.9 * sp, inf.up ? -Infinity : inf.tip + 0.4 * sp);
+        ctx.textBaseline = 'top';
+        for (const g of [...fs].sort((a, b) => b.d - a.d)) { ctx.fillText(g.finger, inf.hx, y); y += sp * 1.25; }
+      }
+      ctx.textAlign = 'left';
+    }
+  }
+  ctx.restore();
+  // vaste kop links: accolade, sleutels, voortekens, maatsoort
+  let clefU = 'G', clefD = 'F';
+  for (const g of vis) if (g.t >= playhead - 0.05 && g.box === 'U') { clefU = g.clef; break; }
+  for (const g of vis) if (g.t >= playhead - 0.05 && g.box === 'D') { clefD = g.clef; break; }
+  ctx.fillStyle = INK;
+  ctx.fillRect(sp * 0.7, uTop, 2, dBot - uTop);
+  drawClef(ctx, clefU, sp * 1.3, uTop, sp); drawClef(ctx, clefD, sp * 1.3, dTop, sp);
+  drawKeySig(ctx, fifths, clefU, sp * 4.4, uBot, sp); drawKeySig(ctx, fifths, clefD, sp * 4.4, dBot, sp);
+  ctx.font = `700 ${Math.round(sp * 2.1)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const tp of [uTop, dTop]) { ctx.fillText(tn, left - 1.3 * sp, tp + sp); ctx.fillText(td, left - 1.3 * sp, tp + 3 * sp); }
+  ctx.textAlign = 'left';
+  // leeslijn
+  ctx.fillStyle = waiting ? 'rgba(255,160,40,.55)' : 'rgba(255,160,40,.35)';
+  ctx.fillRect(xHead - 1.5 * sp, uTop - 3 * sp, 3, dBot - uTop + 6 * sp);
+  if (!sheet.xml) {
+    ctx.font = '11px sans-serif'; ctx.fillStyle = '#8a8170'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText('notenbeeld benaderd uit MIDI – ritme is een schatting; MusicXML geeft echte bladmuziek', W - 8, y0 + h - 4); ctx.textAlign = 'left';
+  }
+}
+
+/* ================= notenleestrainer (flitskaarten) ================= */
+let FC = {}; try { FC = JSON.parse(localStorage.getItem('pianoNoten') || '{}'); } catch (e) {}
+FC.stats = FC.stats || {}; FC.days = FC.days || {};
+const fcS = Object.assign({ clef: 'G', level: 1, oct: false }, FC.set || {});
+const fc = { card: null, tries: 0, shown: 0, wrong: [], feedback: null, reveal: false, kb: null, sess: { n: 0, ok: 0, ms: 0, streak: 0, best: 0 } };
+const fcOpen = () => $('fc').classList.contains('show');
+function fcSave() { FC.set = fcS; try { localStorage.setItem('pianoNoten', JSON.stringify(FC)); } catch (e) {} }
+function fcPool() {
+  const out = [], L = +fcS.level;
+  for (const clef of fcS.clef === 'GF' ? ['G', 'F'] : [fcS.clef]) {
+    const g = clef === 'G';
+    let ds;
+    if (L === 1) ds = g ? [28, 32, 35] : [21, 24, 28];                 // C4 G4 C5 | C3 F3 C4
+    else { const [a, b] = L === 2 ? (g ? [30, 38] : [18, 26]) : (g ? [26, 42] : [14, 30]); ds = []; for (let d = a; d <= b; d++) ds.push(d); }
+    for (const d of ds) for (const alter of L >= 4 ? [0, 1, -1] : [0]) {
+      const s = d % 7;
+      if (alter === 1 && (s === 2 || s === 6)) continue;
+      if (alter === -1 && (s === 0 || s === 3)) continue;
+      const midi = 12 * (Math.floor(d / 7) + 1) + STEP_SEMI[s] + alter;
+      if (midi < LOW || midi > HIGH) continue;
+      out.push({ clef, d, alter, midi, key: clef + ':' + spelledName(d, alter) });
+    }
+  }
+  return out;
+}
+function fcWeight(c) {
+  const s = FC.stats[c.key];
+  if (!s || s.n < 2) return 3;
+  return 0.5 + 5 * (1 - s.ok / s.n) + Math.min(3, s.ms / 2000);
+}
+function fcNext() {
+  const pool = fcPool(), prev = fc.card;
+  let cand = pool.filter(c => !prev || c.key !== prev.key); if (!cand.length) cand = pool;
+  const ws = cand.map(fcWeight); let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
+  while (i < cand.length - 1 && (r -= ws[i]) > 0) i++;
+  Object.assign(fc, { card: cand[i], tries: 0, wrong: [], shown: performance.now(), feedback: null, reveal: false });
+}
+function fcAnswer(p) {
+  const c = fc.card; if (!c || (fc.feedback && fc.feedback.ok)) return;
+  const ok = fcS.oct ? (p - c.midi) % 12 === 0 : p === c.midi;
+  const ms = performance.now() - fc.shown;
+  if (ok) {
+    const first = fc.tries === 0, s = FC.stats[c.key] || (FC.stats[c.key] = { n: 0, ok: 0, ms: 0 });
+    s.n++; if (first) { s.ok++; s.ms = s.ms ? s.ms * 0.7 + ms * 0.3 : ms; }
+    const ss = fc.sess; ss.n++;
+    if (first) { ss.ok++; ss.ms += ms; ss.streak++; ss.best = Math.max(ss.best, ss.streak); } else ss.streak = 0;
+    FC.days[today()] = (FC.days[today()] || 0) + 1;
+    fc.feedback = { ok: true, p, until: performance.now() + 500 };
+    fcSave(); fcStats();
+    setTimeout(() => { if (fcOpen()) fcNext(); }, 500);
+  } else {
+    fc.tries++; fc.wrong.push(p); if (fc.wrong.length > 3) fc.wrong.shift();
+    fc.feedback = { ok: false, p, until: performance.now() + 600 };
+    if (fc.tries >= 2) fc.reveal = true;
+  }
+}
+function fcStats() {
+  const s = fc.sess;
+  $('fcStats').innerHTML = `<span><b>${s.ok}</b> / ${s.n} in één keer goed</span><span>reeks <b>${s.streak}</b> (beste ${s.best})</span>` +
+    `<span>gem. <b>${s.ok ? (s.ms / s.ok / 1000).toFixed(1) + ' s' : '–'}</b> per noot</span><span>vandaag <b>${FC.days[today()] || 0}</b> noten</span>`;
+  const weak = fcPool().map(c => ({ c, s: FC.stats[c.key] })).filter(x => x.s && x.s.n >= 2)
+    .sort((a, b) => (a.s.ok / a.s.n - b.s.ok / b.s.n) || b.s.ms - a.s.ms).slice(0, 6)
+    .filter(x => x.s.ok < x.s.n || x.s.ms > 2500);
+  $('fcWeak').innerHTML = weak.length ? 'Nog lastig: ' + weak.map(x => `<b style="color:var(--text)">${x.c.key.slice(2)}</b> (${x.c.clef === 'G' ? 'viool' : 'bas'}, ${Math.round(100 * x.s.ok / x.s.n)}%, ${(x.s.ms / 1000).toFixed(1)} s)`).join(' · ') : '';
+}
+function fcSync() {
+  $('fcClef').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === fcS.clef));
+  $('fcLevel').value = fcS.level; $('fcOct').checked = fcS.oct;
+}
+function drawFC() {
+  const cvs = $('fcCv'), c = cvs.getContext('2d'), dpr = devicePixelRatio || 1, r = cvs.getBoundingClientRect();
+  if (!r.width) return;
+  if (cvs.width !== Math.round(r.width * dpr) || cvs.height !== Math.round(r.height * dpr)) { cvs.width = Math.round(r.width * dpr); cvs.height = Math.round(r.height * dpr); }
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r.width, h = r.height, now = performance.now();
+  c.fillStyle = PAPER; c.fillRect(0, 0, w, h);
+  const kbH = Math.min(95, h * 0.28), kbTop = h - kbH - 8, sh = kbTop - 30;
+  const both = fcS.clef === 'GF', sp = Math.min(13, sh / (both ? 22 : 14));
+  const staves = both ? [['U', 'G'], ['D', 'F']] : [[fcS.clef === 'G' ? 'U' : 'D', fcS.clef]];
+  let y = 22 + (sh - (both ? 14 : 4) * sp) / 2;
+  const tops = {}; for (const [b] of staves) { tops[b] = y; y += 10 * sp; }
+  const x0 = w * 0.2, x1 = w * 0.8, first = tops[staves[0][0]], lastBot = tops[staves[staves.length - 1][0]] + 4 * sp;
+  c.fillStyle = INK;
+  for (const [b, clef] of staves) { for (let i = 0; i < 5; i++) c.fillRect(x0, Math.round(tops[b] + i * sp), x1 - x0, 1); drawClef(c, clef, x0 + sp * 0.6, tops[b], sp); }
+  c.fillRect(x0, first, 1.5, lastBot - first); c.fillRect(x1, first, 1.5, lastBot - first);
+  const card = fc.card;
+  if (card) {
+    const box = card.clef === 'G' ? 'U' : 'D', bot = tops[box] + 4 * sp, base = card.clef === 'F' ? 18 : 30, rx = sp * 0.62;
+    const yd = d => bot - (d - base) * sp / 2, cx = w * 0.5;
+    const one = (d, alter, x, col) => {
+      c.fillStyle = col; ledgers(c, x, d - base, bot, sp, rx);
+      c.fillStyle = c.strokeStyle = col; nHead(c, x, yd(d), sp * 1.15, false);
+      if (alter) accGlyph(c, alter, x - rx * 1.2 - 0.3 * sp, yd(d), sp * 1.1);
+    };
+    fc.wrong.forEach((p, i) => { const s = spell(p, card.alter < 0 ? -1 : 0); one(s.d, s.alter, cx + (i + 1) * 3.4 * sp, '#c2b9a6'); });
+    const ok = fc.feedback && fc.feedback.ok;
+    one(card.d, card.alter, cx, ok ? '#16955a' : INK);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    let msg = 'Welke noot is dit? Speel hem op je piano.', col = '#8a8170';
+    if (ok) { msg = '✓ ' + spelledName(card.d, card.alter); col = '#16955a'; }
+    else if (fc.reveal) { msg = 'Dit is ' + spelledName(card.d, card.alter) + ' – speel hem nu'; col = '#2f6fd0'; }
+    else if (fc.wrong.length) { const p = fc.wrong[fc.wrong.length - 1]; msg = fcS.oct ? 'Niet goed – probeer nog eens' : `Niet goed (${nn(p)}) – ${p > card.midi ? 'lager ↓' : 'hoger ↑'}`; col = '#d23b3b'; }
+    c.font = `600 ${ok || fc.reveal ? 20 : 15}px sans-serif`; c.fillStyle = col; c.fillText(msg, w / 2, 16);
+    c.textAlign = 'left';
+  }
+  // klein toetsenbord
+  const whites = []; for (let p = LOW; p <= HIGH; p++) if (!isBlack(p)) whites.push(p);
+  const kx = 10, ww = (w - 20) / whites.length, bw = ww * 0.62, K = {};
+  let wi = 0;
+  for (let p = LOW; p <= HIGH; p++) { if (isBlack(p)) K[p] = { x: kx + wi * ww - bw / 2, w: bw, black: true }; else { K[p] = { x: kx + wi * ww, w: ww, black: false }; wi++; } }
+  const fill = (p, base) => {
+    const f = fc.feedback;
+    if (f && f.p === p && f.until > now) return f.ok ? '#3ccf8e' : '#ff5a5a';
+    if (held.has(p)) return '#ffb547';
+    if (fc.reveal && card && p === card.midi) return '#4f9cff';
+    return base;
+  };
+  for (let p = LOW; p <= HIGH; p++) if (!K[p].black) {
+    c.fillStyle = fill(p, '#ffffff'); c.fillRect(K[p].x + 0.5, kbTop, K[p].w - 1, kbH);
+    c.strokeStyle = '#b8b2a4'; c.lineWidth = 1; c.strokeRect(K[p].x + 0.5, kbTop, K[p].w - 1, kbH);
+    if (p % 12 === 0) { c.fillStyle = p === 60 ? '#2f6fd0' : '#8a8170'; c.font = `${Math.min(11, ww * 0.5)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(nn(p), K[p].x + K[p].w / 2, kbTop + kbH - 3); c.textAlign = 'left'; }
+  }
+  for (let p = LOW; p <= HIGH; p++) if (K[p].black) { c.fillStyle = fill(p, '#1a1a1f'); c.fillRect(K[p].x, kbTop, K[p].w, kbH * 0.62); }
+  fc.kb = { top: kbTop, hit: (x, y) => {
+    for (let p = LOW; p <= HIGH; p++) if (K[p].black && x >= K[p].x && x <= K[p].x + K[p].w && y <= kbTop + kbH * 0.62) return p;
+    for (let p = LOW; p <= HIGH; p++) if (!K[p].black && x >= K[p].x && x < K[p].x + K[p].w) return p;
+    return null;
+  } };
+}
+$('fcBtn').onclick = () => { pause(); fcSync(); $('fc').classList.add('show'); fcNext(); fcStats(); };
+$('fcClose').onclick = () => $('fc').classList.remove('show');
+$('fcClef').onclick = e => { const v = e.target.dataset.v; if (!v) return; fcS.clef = v; fcSave(); fcSync(); fcNext(); fcStats(); };
+$('fcLevel').onchange = e => { fcS.level = +e.target.value; fcSave(); fcNext(); fcStats(); };
+$('fcOct').onchange = e => { fcS.oct = e.target.checked; fcSave(); };
+$('fcCv').addEventListener('pointerdown', e => {
+  const k = fc.kb; if (!k) return;
+  const r = $('fcCv').getBoundingClientRect(), fl = S.flip;
+  const x = fl ? r.right - e.clientX : e.clientX - r.left, y = fl ? r.bottom - e.clientY : e.clientY - r.top;
+  if (y < k.top) return;
+  const p = k.hit(x, y);
+  if (p != null) { synthOn(p, 90); noteOn(p); setTimeout(() => { noteOff(p); synthOff(p); }, 250); }
+});
+
+/* ---------------- hoofdlus ---------------- */
+let last = performance.now(), dragging = false, lastLogSave = 0;
+const fmt = s => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  update(dt); draw();
+  if (song) {
+    if (!dragging) $('progress').value = playhead;
+    $('time').textContent = fmt(playhead) + ' / ' + fmt(song.duration);
+    let b = 0; while (b < song.bars.length - 2 && song.bars[b + 1] <= playhead + 1e-6) b++;
+    $('barNow').textContent = 'maat ' + (b + 1) + ' / ' + (song.bars.length - 1);
+    const total = good + bad;
+    $('score').innerHTML = S.mode === 'listen' ? '<span style="color:var(--muted)">🔊 luistermodus</span>' : `<b style="color:var(--left)">${good}</b> goed &nbsp; <b style="color:var(--bad)">${bad}</b> fout` +
+      (S.mode === 'play' ? ` &nbsp; <b style="color:#aaa">${missed}</b> gemist` : '') +
+      (total ? `<br>${Math.round(100 * good / total)}% nauwkeurig` : '');
+    $('streak').textContent = S.loop && S.mode !== 'listen' && (S.adv || streak) ? (S.adv ? `✓ ${streak}/${S.advN}` : `✓ ${streak}`) : '';
+  }
+  if (fcOpen()) drawFC();
+  if (cal.active) $('calRing').classList.toggle('on', cal.clicks.some(c => now >= c && now - c < 110));
+  if (now - lastLogSave > 3000) { lastLogSave = now; persistLog(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------------- bediening ---------------- */
+function seg(id, key, after) {
+  const el = $(id);
+  el.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; S[key] = v; save(); syncUI(); after && after(); });
+}
+seg('modeSeg', 'mode', () => { allAutoOff(); resetFrom(Math.max(playhead, 0)); });
+seg('handSeg', 'hand', () => { allAutoOff(); buildGroups(); jumpTo(playhead, Math.max(playhead, 0)); });
+function syncUI() {
+  for (const [id, key] of [['modeSeg', 'mode'], ['handSeg', 'hand']])
+    $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key]));
+  $('assignSel').value = S.assign; $('swapChk').checked = S.swap; $('otherChk').checked = S.other;
+  $('tempo').value = S.tempo; $('tempoVal').textContent = S.tempo + '%';
+  $('loopChk').checked = S.loop; $('loopA').value = S.loopA; $('loopB').value = S.loopB;
+  $('octVal').textContent = (S.octave > 0 ? '+' : '') + S.octave; $('foldChk').checked = S.fold;
+  $('look').value = S.look; $('viewSel').value = S.view;
+  $('countChk').checked = S.countIn; $('metroChk').checked = S.metro;
+  $('autoTempoChk').checked = S.autoTempo; $('tempoTarget').value = S.tempoTarget;
+  $('advChk').checked = S.adv; $('advN').value = S.advN;
+}
+$('assignSel').onchange = e => { S.assign = e.target.value; save(); assignHands(); buildGroups(); refreshHandStatus(); };
+$('swapChk').onchange = e => { S.swap = e.target.checked; save(); assignHands(); buildGroups(); refreshHandStatus(); };
+function refreshHandStatus() { if (song) setStatus(statusBase.replace(/<br>.*$/, '<br>' + describeHands())); }
+$('otherChk').onchange = e => { S.other = e.target.checked; save(); if (!S.other) allAutoOff(); };
+$('tempo').oninput = e => { S.tempo = sectionTempo = +e.target.value; $('tempoVal').textContent = S.tempo + '%'; save(); };
+$('countChk').onchange = e => { S.countIn = e.target.checked; save(); };
+$('metroChk').onchange = e => { S.metro = e.target.checked; save(); if (S.metro) audio(); };
+$('autoTempoChk').onchange = e => { S.autoTempo = e.target.checked; sectionTempo = S.tempo; streak = 0; save(); };
+$('tempoTarget').onchange = e => { S.tempoTarget = Math.max(20, Math.min(150, +e.target.value || 100)); save(); syncUI(); };
+$('advChk').onchange = e => { S.adv = e.target.checked; streak = 0; save(); };
+$('advN').onchange = e => { S.advN = Math.max(1, Math.min(20, Math.round(+e.target.value) || 3)); save(); syncUI(); };
+$('look').oninput = e => { S.look = +e.target.value; save(); };
+$('viewSel').onchange = e => { S.view = e.target.value; save(); };
+$('loopChk').onchange = e => { S.loop = e.target.checked; streak = 0; sectionTempo = S.tempo; save(); if (S.loop && song) startAt(loopTimes()[0]); };
+const loopInputs = () => {
+  S.loopA = Math.max(1, +$('loopA').value || 1); S.loopB = Math.max(S.loopA, +$('loopB').value || S.loopA);
+  $('loopB').value = S.loopB; streak = 0; sectionTempo = S.tempo; save();
+};
+$('loopA').onchange = loopInputs; $('loopB').onchange = loopInputs;
+const curBar = () => { if (!song) return 1; let b = 0; while (b < song.bars.length - 2 && song.bars[b + 1] <= playhead + 1e-6) b++; return b + 1; };
+$('setA').onclick = () => { S.loopA = curBar(); if (S.loopB < S.loopA) S.loopB = S.loopA; streak = 0; sectionTempo = S.tempo; save(); syncUI(); };
+$('setB').onclick = () => { S.loopB = Math.max(curBar(), S.loopA); streak = 0; sectionTempo = S.tempo; save(); syncUI(); };
+const setOct = o => { S.octave = Math.max(-3, Math.min(3, o)); save(); syncUI(); allAutoOff(); applyOctave(); };
+$('octDown').onclick = () => setOct(S.octave - 1);
+$('octUp').onclick = () => setOct(S.octave + 1);
+$('foldChk').onchange = e => { S.fold = e.target.checked; save(); applyOctave(); };
+$('inSel').onchange = e => { S.input = e.target.value; save(); };
+$('outSel').onchange = e => { allAutoOff(); S.output = e.target.value; save(); };
+$('playBtn').onclick = () => playing ? pause() : play();
+$('rewBtn').onclick = rewind;
+const prog = $('progress');
+prog.addEventListener('pointerdown', () => dragging = true);
+prog.addEventListener('pointerup', () => dragging = false);
+prog.oninput = () => { const t = +prog.value; jumpTo(t, Math.max(t, 0)); };
+
+$('openBtn').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+$('demoBtn').onclick = () => { pause(); loadSong(makeDemo(), 'Demo-oefening (C-groot)', { id: 'demo', demo: true }); };
+function readFile(f) {
+  pause();
+  const ext = ((f.name.match(/\.([^.]+)$/) || [])[1] || '').toLowerCase();
+  const name = f.name.replace(/\.(midi?|mxl|musicxml|xml)$/i, '');
+  f.arrayBuffer().then(async buf => {
+    if (['mxl', 'musicxml', 'xml'].includes(ext)) {
+      const text = ext === 'mxl' ? await unzipMxl(buf) : new TextDecoder().decode(buf);
+      loadSong(parseMusicXML(text), name, { id: name, xml: await gzB64(text) });
+    } else loadSong(parseMidi(buf), name, { id: name, b64: toB64(buf) });
+  })
+    .catch(err => setStatus('<span style="color:var(--bad)">Kon bestand niet lezen: ' + esc(err.message) + '</span>'));
+}
+let dragDepth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('drop').style.display = 'flex'; });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').style.display = 'none'; } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('drop').style.display = 'none'; const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+
+/* ---------------- kalibratie ---------------- */
+let calTimer = null, calMeasured = null;
+function startCal() {
+  const a = audio(); pause();
+  clearTimeout(calTimer);
+  cal.active = true; cal.taps = []; cal.clicks = []; calMeasured = null;
+  $('calSave').style.display = 'none'; $('calInfo').textContent = 'Luister… en speel mee op elke tik.';
+  const beat = 0.6, N = 16, t0 = a.currentTime + 0.8;
+  const ts = a.getOutputTimestamp ? a.getOutputTimestamp() : null;
+  const perfAt = ct => ts && ts.performanceTime ? ts.performanceTime + (ct - ts.contextTime) * 1000
+                                               : performance.now() + (ct - a.currentTime) * 1000;
+  for (let k = 0; k < N; k++) { const t = t0 + k * beat; click(k % 4 === 0, t); cal.clicks.push(perfAt(t)); }
+  calTimer = setTimeout(finishCal, cal.clicks[N - 1] + 700 - performance.now());
+}
+function stopCal() { clearTimeout(calTimer); cal.active = false; $('calRing').classList.remove('on'); }
+function finishCal() {
+  stopCal();
+  const d = [];
+  for (const tap of cal.taps) {
+    let bi = 0; cal.clicks.forEach((c, i) => { if (Math.abs(tap - c) < Math.abs(tap - cal.clicks[bi])) bi = i; });
+    const dd = tap - cal.clicks[bi];
+    if (bi >= 4 && Math.abs(dd) < 300) d.push(dd);
+  }
+  if (d.length < 6) { $('calInfo').textContent = `Te weinig tikken gemeten (${d.length}). Probeer het nog eens.`; return; }
+  d.sort((x, y) => x - y);
+  const med = d[Math.floor(d.length / 2)];
+  const mean = d.reduce((x, y) => x + y, 0) / d.length, sd = Math.sqrt(d.reduce((x, y) => x + (y - mean) ** 2, 0) / d.length);
+  calMeasured = Math.round(med);
+  $('calInfo').innerHTML = `Gemeten: je aanslag komt <b>${Math.abs(calMeasured)} ms ${calMeasured < 0 ? 'vóór' : 'na'}</b> de tik (spreiding ±${Math.round(sd)} ms).` +
+    (sd > 60 ? '<br><span style="color:var(--bad)">Nogal wisselend – misschien nog een keer proberen.</span>' : '');
+  $('calSave').textContent = `Gebruik ${calMeasured} ms`; $('calSave').style.display = '';
+}
+function showCalVal() { $('calVal').textContent = (S.offset > 0 ? '+' : '') + S.offset + ' ms'; }
+$('calBtn').onclick = () => { showCalVal(); $('calInfo').textContent = ''; $('calSave').style.display = 'none'; $('cal').classList.add('show'); };
+$('calStart').onclick = startCal;
+$('calClose').onclick = () => { stopCal(); $('cal').classList.remove('show'); };
+$('calMinus').onclick = () => { S.offset -= 5; save(); showCalVal(); };
+$('calPlus').onclick = () => { S.offset += 5; save(); showCalVal(); };
+$('calSave').onclick = () => { S.offset = calMeasured; save(); showCalVal(); $('calSave').style.display = 'none'; toast(`Correctie ingesteld op ${S.offset} ms`); };
+
+/* ---------------- oefenlog & mijn stukken ---------------- */
+const today = (d = new Date()) => d.toLocaleDateString('sv');   // JJJJ-MM-DD
+function toB64(buf) {
+  const u = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function logEntry(id, name, meta) {
+  const r = LOG[id] || (LOG[id] = { name, days: {} });
+  r.name = name; r.last = Date.now();
+  if (meta.b64) { r.midi = meta.b64; delete r.xml; }
+  if (meta.xml) { r.xml = meta.xml; delete r.midi; }
+  if (meta.demo) r.demo = true;
+  persistLog(true);
+  return r;
+}
+function dayRec() {
+  const r = curId && LOG[curId]; if (!r) return null;
+  const t = today();
+  return r.days[t] || (r.days[t] = { ms: 0, good: 0, bad: 0, missed: 0, passes: 0, clean: 0, maxTempo: 0 });
+}
+function addStat(k, v) { const d = dayRec(); if (d) { d[k] = (d[k] || 0) + v; logDirty = true; } }
+function persistLog(force) {
+  if (!logDirty && !force) return;
+  try { localStorage.setItem('pianoLog', JSON.stringify(LOG)); logDirty = false; }
+  catch (e) {   // opslag vol: oudste bewaarde MIDI-bestanden opruimen (de log blijft)
+    const ids = Object.keys(LOG).filter(k => (LOG[k].midi || LOG[k].xml) && k !== curId).sort((a, b) => LOG[a].last - LOG[b].last);
+    if (ids.length) { delete LOG[ids[0]].midi; delete LOG[ids[0]].xml; persistLog(true); }
+    else if (curId && LOG[curId] && (LOG[curId].midi || LOG[curId].xml)) { delete LOG[curId].midi; delete LOG[curId].xml; toast('Bestand te groot om te bewaren – je log wordt wel bijgehouden'); persistLog(true); }
+  }
+}
+addEventListener('beforeunload', () => persistLog(true));
+const fmtDur = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' u ' + (m % 60) + ' min'; };
+function showLib() {
+  persistLog(true);
+  const ids = Object.keys(LOG).sort((a, b) => (LOG[b].last || 0) - (LOG[a].last || 0));
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(today(d)); }
+  const perDay = days.map(day => ids.reduce((s, id) => s + (LOG[id].days[day]?.ms || 0), 0));
+  const mx = Math.max(1, ...perDay);
+  $('libWeek').innerHTML = perDay.map((ms, i) => `<div class="${ms < 30000 ? 'zero' : ''}" style="height:${Math.max(3, 64 * ms / mx)}px" title="${days[i]}: ${fmtDur(ms)}"><span>${+days[i].slice(8)}</span></div>`).join('');
+  let row = 0; for (let i = perDay.length - 1; i >= 0 && perDay[i] >= 60000; i--) row++;
+  $('libSum').textContent = `Laatste 7 dagen: ${fmtDur(perDay.slice(-7).reduce((a, b) => a + b, 0))} geoefend` +
+    (row > 1 ? ` · ${row} dagen op rij 🔥` : '') + ` · ${ids.length} stuk${ids.length === 1 ? '' : 'ken'}`;
+  $('libRows').innerHTML = ids.length ? ids.map(id => {
+    const r = LOG[id], t = { ms: 0, good: 0, bad: 0, missed: 0, passes: 0, clean: 0, maxTempo: 0 };
+    for (const d of Object.values(r.days)) for (const k in t) t[k] = k === 'maxTempo' ? Math.max(t[k], d[k] || 0) : t[k] + (d[k] || 0);
+    const n = t.good + t.bad + t.missed;
+    const open = r.midi || r.xml || r.demo ? `<button data-open="${esc(id)}">Openen</button>` : '<span style="color:var(--muted)" title="Bestand was te groot om te bewaren">opnieuw openen</span>';
+    return `<tr><td><b>${esc(r.name)}</b>${id === curId ? ' <span style="color:var(--accent)">●</span>' : ''}</td>
+      <td>${r.last ? new Date(r.last).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '–'}</td>
+      <td>${fmtDur(t.ms)}</td><td>${n ? Math.round(100 * t.good / n) + '%' : '–'}</td>
+      <td>${t.clean} / ${t.passes}</td><td>${t.maxTempo ? t.maxTempo + '%' : '–'}</td>
+      <td>${r.best ? `<b style="color:${RANKCOL[r.best.rank]}">${r.best.rank}</b> ${pct(r.best.acc)} <span style="color:var(--muted)">(${r.best.tempo}%)</span>` : '–'}</td>
+      <td style="white-space:nowrap;text-align:right">${open} <button data-del="${esc(id)}" title="Verwijderen">🗑</button></td></tr>`;
+  }).join('') : '<tr><td colspan="8" style="color:var(--muted)">Nog niets geoefend. Open een MIDI- of MusicXML-bestand om te beginnen.</td></tr>';
+  $('lib').classList.add('show');
+}
+function openFromLog(id) {
+  const r = LOG[id]; if (!r) return;
+  pause();
+  if (r.demo) loadSong(makeDemo(), r.name, { id, demo: true });
+  else if (r.xml) {
+    ungzB64(r.xml).then(text => loadSong(parseMusicXML(text), r.name, { id }))
+      .catch(err => setStatus('<span style="color:var(--bad)">Kon stuk niet openen: ' + esc(err.message) + '</span>'));
+  } else {
+    const bin = atob(r.midi), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    loadSong(parseMidi(u.buffer), r.name, { id });
+  }
+  $('lib').classList.remove('show');
+}
+$('libBtn').onclick = showLib;
+$('libClose').onclick = () => $('lib').classList.remove('show');
+$('lib').onclick = e => { if (e.target.id === 'lib') $('lib').classList.remove('show'); };
+$('libRows').onclick = e => {
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+  if (o) openFromLog(o.dataset.open);
+  if (d && confirm(`"${LOG[d.dataset.del].name}" en de oefenlog ervan verwijderen?`)) {
+    if (d.dataset.del === curId) curId = null;
+    delete LOG[d.dataset.del]; persistLog(true); showLib();
+  }
+};
+
+// focus weghalen na klikken, zodat spatie niet opnieuw een knop indrukt
+document.addEventListener('click', e => { const b = e.target.closest('button, input[type=checkbox], input[type=range]'); if (b) b.blur(); });
+document.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'range') e.target.blur(); });
+
+function applyFlip() { document.body.classList.toggle('flip', !!S.flip); $('flipBtn').classList.toggle('on', !!S.flip); }
+$('flipBtn').onclick = () => { S.flip = !S.flip; save(); applyFlip(); };
+applyFlip();
+syncUI();
+// laatst geoefende stuk weer openen
+{
+  const lastId = Object.keys(LOG).sort((a, b) => (LOG[b].last || 0) - (LOG[a].last || 0))[0];
+  if (lastId && (LOG[lastId].midi || LOG[lastId].xml || LOG[lastId].demo)) { try { openFromLog(lastId); } catch (e) { console.warn(e); } }
+}
+</script>
+</body>
+</html>
