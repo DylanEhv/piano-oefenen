@@ -39,7 +39,34 @@
   #progress { flex: 1; }
   #time, #barNow { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 90px; }
   main { flex: 1; position: relative; min-height: 0; }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #more { display: contents; }
+  #moreBtn { display: none; }
+  /* ---- telefoon / tablet ---- */
+  @media (max-width: 820px), (max-height: 520px) {
+    header { position: relative; padding: 6px 8px; gap: 6px; }
+    .grp { padding-right: 0; border-right: 0; gap: 4px; flex-wrap: wrap; }
+    .t { display: none; }
+    #moreBtn { display: inline-block; }
+    #more { display: none; }
+    header.open #moreBtn { background: var(--accent); color: #1b1300; }
+    header.open #more { display: flex; flex-direction: column; align-items: stretch; position: absolute; top: 100%; left: 0; right: 0;
+      z-index: 20; background: var(--panel); border-bottom: 1px solid var(--line); max-height: 72vh; overflow: auto;
+      padding: 4px 12px 12px; box-shadow: 0 12px 24px rgba(0,0,0,.5); }
+    #more .grp { padding: 8px 0; border-bottom: 1px solid var(--line); gap: 8px; }
+    #more .grp:last-child { border-bottom: 0; }
+    button, select, input[type=number], #fbBtn { min-height: 40px; font-size: 16px; }
+    #fbBtn { display: inline-flex; align-items: center; }
+    input[type=number] { width: 64px; }
+    input[type=range] { min-height: 32px; }
+    #tempo { flex: 1; min-width: 140px; }
+    label.chk { min-height: 36px; font-size: 15px; }
+    label.chk input { width: 20px; height: 20px; }
+    #timeline { padding: 4px 8px; }
+    #time, #barNow { min-width: 0; font-size: 12px; }
+    #status { font-size: 11px; max-width: 58%; }
+    .modal { padding: 12px 8px; }
+  }
   #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     background: rgba(255,181,71,.12); border: 3px dashed var(--accent); font-size: 22px; pointer-events: none; }
   #status { position: absolute; left: 12px; top: 10px; color: var(--muted); max-width: 60%; pointer-events: none; }
@@ -80,19 +107,21 @@
 <body>
 <header>
   <div class="grp">
-    <button id="openBtn" title="MIDI (.mid) of bladmuziek (MusicXML: .mxl / .musicxml)">📂 Openen</button>
+    <button id="openBtn" title="MIDI (.mid) of bladmuziek (MusicXML: .mxl / .musicxml)">📂<span class="t"> Openen</span></button>
     <input type="file" id="file" accept=".mid,.midi,.mxl,.musicxml,.xml,audio/midi" hidden>
-    <button id="songsBtn" title="Kies je liedjesmap en open een liedje">🎵 Liedjes</button>
+    <button id="songsBtn" title="Kies je liedjesmap en open een liedje">🎵<span class="t"> Liedjes</span></button>
     <button id="demoBtn">Demo</button>
-    <button id="libBtn" title="Je stukken en oefenlog">📚 Mijn stukken</button>
-    <button id="flipBtn" title="Draai het hele scherm om – handig als je laptop ondersteboven staat">🙃 Omdraaien</button>
-    <a id="fbBtn" href="https://github.com/DylanEhv/piano-oefenen/issues/new" target="_blank" rel="noopener" title="Iets kapot, onhandig of een idee? Laat het weten (GitHub-account nodig)">💬 Feedback</a>
-    <button id="fcBtn" title="Flitskaarten: leer noten lezen, antwoord op je piano">🎴 Noten lezen</button>
+    <button id="libBtn" title="Je stukken en oefenlog">📚<span class="t"> Mijn stukken</span></button>
+    <button id="flipBtn" title="Draai het hele scherm om – handig als je laptop ondersteboven staat">🙃<span class="t"> Omdraaien</span></button>
+    <a id="fbBtn" href="https://github.com/DylanEhv/piano-oefenen/issues/new" target="_blank" rel="noopener" title="Iets kapot, onhandig of een idee? Laat het weten (GitHub-account nodig)">💬<span class="t"> Feedback</span></a>
+    <button id="fcBtn" title="Flitskaarten: leer noten lezen, antwoord op je piano">🎴<span class="t"> Noten lezen</span></button>
   </div>
   <div class="grp">
     <button id="rewBtn" class="big" title="Naar begin (Home)">⏮</button>
     <button id="playBtn" class="big" title="Afspelen / pauze (spatie)">▶</button>
+    <button id="moreBtn" class="big" title="Instellingen tonen/verbergen" aria-expanded="false">⚙</button>
   </div>
+  <div id="more">
   <div class="grp">
     <span class="lbl">Modus</span>
     <div class="seg" id="modeSeg">
@@ -100,6 +129,7 @@
       <button data-v="play">Doorspelen</button>
       <button data-v="listen" title="Speelt alles voor, zonder te wachten of te tellen">🔊 Luisteren</button>
     </div>
+    <label class="chk" title="Bij Wacht op mij: laat per noot zien of je te vroeg, op tijd of te laat was"><input type="checkbox" id="wTimeChk">timing tonen</label>
   </div>
   <div class="grp">
     <span class="lbl">Hand</span>
@@ -160,6 +190,7 @@
     <button id="calBtn" title="Meet de vertraging tussen je piano, het scherm en het geluid">⏱ Kalibreren</button>
     <select id="keysSel" title="Hoeveel toetsen je keyboard heeft"><option value="49">49 toetsen</option><option value="61">61 toetsen</option><option value="76">76 toetsen</option><option value="88">88 toetsen</option></select>
     <select id="outSel" title="Waar afgespeelde noten klinken"><option value="synth">Geluid: computer</option><option value="none">Geluid: uit</option></select>
+  </div>
   </div>
 </header>
 <div id="timeline">
@@ -252,7 +283,7 @@ const S = Object.assign({
   mode: 'wait', hand: 'both', assign: 'auto', swap: false, other: true,
   tempo: 70, loop: false, loopA: 1, loopB: 4, octave: 0, fold: true, look: 3,
   input: 'all', output: 'synth',
-  countIn: true, metro: false, autoTempo: false, tempoTarget: 100, adv: false, advN: 3, offset: 0, view: 'both', flip: false, keys: 61
+  countIn: true, metro: false, autoTempo: false, tempoTarget: 100, adv: false, advN: 3, offset: 0, view: 'both', flip: false, keys: 61, waitTiming: false
 }, JSON.parse(localStorage.getItem('pianoOefenen') || '{}'));
 [LOW, HIGH] = KEYRANGES[S.keys] || KEYRANGES[61];
 function save() {
@@ -635,6 +666,23 @@ function judge(p, ms, g) {
   if (g) g.floated = true;
   floaters.push({ p, txt: a > 40 ? `${txt} · ${ms < 0 ? 'vroeg' : 'laat'}` : txt, col, t: performance.now() });
 }
+function waitJudge(p, ms, g) {
+  run.deltas.push(ms);
+  if (g && g.floated) return;
+  if (g) g.floated = true;
+  const a = Math.abs(ms);
+  const amt = a >= 1000 ? (a / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + ' s' : Math.round(a / 10) * 10 + ' ms';
+  const [txt, col] = a <= 60 ? ['Op tijd', '#ffd54a'] : a <= 150 ? [`Bijna · ${ms < 0 ? 'vroeg' : 'laat'}`, '#3ccf8e']
+    : [`${ms < 0 ? 'Te vroeg' : 'Te laat'} · ${amt}`, ms < 0 ? '#c08bff' : '#4f9cff'];
+  floaters.push({ p, txt, col, t: performance.now() });
+}
+function histHTML(deltas) {
+  const bins = Array(21).fill(0);
+  for (const m of deltas) bins[Math.max(0, Math.min(20, Math.round(m / 20) + 10))]++;
+  const mx = Math.max(1, ...bins);
+  return `<div id="resHist">${bins.map((n, i) => { const c = Math.abs(i - 10) * 20; const col = c <= 40 ? '#ffd54a' : c <= 90 ? '#3ccf8e' : '#4f9cff'; return `<div style="height:${Math.max(1, 70 * n / mx)}px;background:${col}" title="${(i - 10) * 20} ms: ${n}"></div>`; }).join('')}</div>
+    <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px"><span>← te vroeg</span><span>op tijd</span><span>te laat →</span></div>`;
+}
 function runResult() {
   const play = S.mode === 'play';
   const hits = play ? run.P + run.G + run.N : run.goed;
@@ -674,16 +722,13 @@ function showResult(res, record) {
       <div style="color:#ffd54a"><b>${res.P}</b>Perfect</div><div style="color:#3ccf8e"><b>${res.G}</b>Goed</div>
       <div style="color:#4f9cff"><b>${res.N}</b>Net</div><div style="color:#aaa"><b>${res.mis}</b>Mis</div>
       <div style="color:#ff5a5a"><b>${res.fout}</b>Fout</div></div>`;
-    if (res.deltas.length) {
-      const bins = Array(21).fill(0);
-      for (const m of res.deltas) bins[Math.max(0, Math.min(20, Math.round(m / 20) + 10))]++;
-      const mx = Math.max(1, ...bins);
-      html += `<div id="resHist">${bins.map((n, i) => { const c = Math.abs(i - 10) * 20; const col = c <= 40 ? '#ffd54a' : c <= 90 ? '#3ccf8e' : '#4f9cff'; return `<div style="height:${Math.max(1, 70 * n / mx)}px;background:${col}" title="${(i - 10) * 20} ms: ${n}"></div>`; }).join('')}</div>
-        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px"><span>← te vroeg</span><span>op tijd</span><span>te laat →</span></div>
-        <div style="margin-top:6px">${fmtMs(res.mean)} · spreiding ±${Math.round(res.sd)} ms</div>`;
-    }
+    if (res.deltas.length) html += histHTML(res.deltas) + `<div style="margin-top:6px">${fmtMs(res.mean)} · spreiding ±${Math.round(res.sd)} ms</div>`;
   } else {
     html += `<div class="stats" style="grid-template-columns:1fr 1fr"><div style="color:#3ccf8e"><b>${res.goed}</b>Goed</div><div style="color:#ff5a5a"><b>${res.fout}</b>Fout</div></div>`;
+    if (res.deltas.length) {
+      const d = res.deltas, early = d.filter(m => m < -60).length, late = d.filter(m => m > 60).length, on = d.length - early - late;
+      html += histHTML(d) + `<div style="margin-top:6px">${on}× op tijd · ${early}× te vroeg · ${late}× te laat</div>`;
+    }
   }
   resPracticeRange = null;
   if (res.worst.length) {
@@ -747,7 +792,14 @@ function noteOn(p, vel = 100, ts = performance.now()) {
     if (Math.abs(g.time - t) > win && !(S.mode === 'wait' && i === gIdx && waiting)) continue;
     if (g.pitches.has(p) && !g.hit.has(p)) {
       g.hit.add(p); good++; addStat('good', 1);
-      if (S.mode === 'play') judge(p, (t - g.time) / k * 1000, g); else run.goed++;
+      if (S.mode === 'play') judge(p, (t - g.time) / k * 1000, g);
+      else {
+        run.goed++;
+        if (S.waitTiming) {   // te vroeg: voor de noot bij de lijn was; te laat: hoe lang de muziek op je moest wachten
+          const ms = (waiting && i === gIdx) ? Math.max(0, ts - waitStart - (S.offset || 0)) : (t - g.time) / k * 1000;
+          waitJudge(p, ms, g);
+        }
+      }
       for (const n of g.notes) if (n.disp === p) n.hit = true;
       flash.set(p, { color: '#3ccf8e', until: performance.now() + 250 });
       if (complete(g) && i === gIdx) { gIdx++; while (groups[gIdx] && complete(groups[gIdx])) gIdx++; waiting = false; }
@@ -889,7 +941,23 @@ addEventListener('keyup', e => {
 
 /* ---------------- tekenen ---------------- */
 const cv = $('cv'), ctx = cv.getContext('2d');
-let W = 0, H = 0;
+let W = 0, H = 0, kbGeo = null;
+// tikken of klikken op het keyboard onderin speelt die toets (handig zonder piano, bijv. op een telefoon)
+const touchKeys = new Map();
+cv.addEventListener('pointerdown', e => {
+  if (!kbGeo) return;
+  const r = cv.getBoundingClientRect(), fl = S.flip, { K, kbTop, kbH } = kbGeo;
+  const x = fl ? r.right - e.clientX : e.clientX - r.left, y = fl ? r.bottom - e.clientY : e.clientY - r.top;
+  if (y < kbTop) return;
+  let p = null;
+  for (let q = LOW; q <= HIGH && p == null; q++) if (K[q].black && x >= K[q].x && x <= K[q].x + K[q].w && y <= kbTop + kbH * 0.62) p = q;
+  for (let q = LOW; q <= HIGH && p == null; q++) if (!K[q].black && x >= K[q].x && x < K[q].x + K[q].w) p = q;
+  if (p == null) return;
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  touchKeys.set(e.pointerId, p); synthOn(p, 90); noteOn(p, 90);
+});
+const touchUp = e => { const p = touchKeys.get(e.pointerId); if (p == null) return; touchKeys.delete(e.pointerId); synthOff(p); noteOff(p); };
+cv.addEventListener('pointerup', touchUp); cv.addEventListener('pointercancel', touchUp);
 function geometry() {
   const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) {
@@ -912,7 +980,8 @@ function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y
 function draw() {
   geometry();
   const { map: K, ww } = keyX();
-  const kbH = Math.min(H * 0.24, ww * 5.2), kbTop = H - kbH;
+  const kbH = Math.min(H * 0.24, Math.max(ww * 5.2, H * 0.18)), kbTop = H - kbH;
+  kbGeo = { K, kbTop, kbH };
   const sheetOn = !!(song && song.sheet && S.view !== 'fall');
   const top0 = sheetOn ? 44 : 0;
   const sheetH = !sheetOn ? 0 : S.view === 'sheet' ? kbTop - top0 : Math.min(24 * 10.5, (kbTop - top0) * 0.5);
@@ -1016,7 +1085,8 @@ function draw() {
   }
   // starten vanaf het keyboard
   if (song && !playing && !cal.active) {
-    const t1 = '▶ Speel een toets om te beginnen', t2 = `pauze / verder: ${nn(LOW)} + ${nn(LOW + 1)} tegelijk (de twee laagste toetsen)`;
+    const hasMidi = !!(midiAccess && midiAccess.inputs.size);
+    const t1 = hasMidi ? '▶ Speel een toets om te beginnen' : '▶ Speel of tik een toets om te beginnen', t2 = hasMidi ? `pauze / verder: ${nn(LOW)} + ${nn(LOW + 1)} tegelijk (de twee laagste toetsen)` : 'of druk op ▶ bovenaan';
     ctx.font = '600 20px sans-serif'; const tw = Math.max(ctx.measureText(t1).width, 330);
     const cy = (sheetOn && S.view === 'sheet') ? kbTop - 70 : (fallTop + kbTop) / 2;
     ctx.fillStyle = 'rgba(0,0,0,.65)'; rr(W / 2 - tw / 2 - 20, cy - 30, tw + 40, 62, 10); ctx.fill();
@@ -1735,7 +1805,7 @@ function syncUI() {
   $('loopChk').checked = S.loop; $('loopA').value = S.loopA; $('loopB').value = S.loopB;
   $('octVal').textContent = (S.octave > 0 ? '+' : '') + S.octave; $('foldChk').checked = S.fold;
   $('look').value = S.look; $('viewSel').value = S.view; $('keysSel').value = S.keys;
-  $('countChk').checked = S.countIn; $('metroChk').checked = S.metro;
+  $('wTimeChk').checked = S.waitTiming; $('countChk').checked = S.countIn; $('metroChk').checked = S.metro;
   $('autoTempoChk').checked = S.autoTempo; $('tempoTarget').value = S.tempoTarget;
   $('advChk').checked = S.adv; $('advN').value = S.advN;
 }
@@ -1745,6 +1815,10 @@ function refreshHandStatus() { if (song) setStatus(statusBase.replace(/<br>.*$/,
 $('otherChk').onchange = e => { S.other = e.target.checked; save(); if (!S.other) allAutoOff(); };
 $('tempo').oninput = e => { S.tempo = sectionTempo = +e.target.value; $('tempoVal').textContent = S.tempo + '%'; save(); };
 $('countChk').onchange = e => { S.countIn = e.target.checked; save(); };
+$('wTimeChk').onchange = e => { S.waitTiming = e.target.checked; save(); if (S.waitTiming && S.mode !== 'wait') toast('Werkt in de modus Wacht op mij'); };
+$('moreBtn').onclick = () => { const h = document.querySelector('header'); h.classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', h.classList.contains('open')); };
+document.addEventListener('pointerdown', e => { const h = document.querySelector('header'); if (h.classList.contains('open') && !h.contains(e.target)) h.classList.remove('open'); });
+if (matchMedia('(max-width: 600px) and (orientation: portrait)').matches) setTimeout(() => toast('Tip: draai je telefoon een kwartslag\nvoor een groter keyboard'), 800);
 $('metroChk').onchange = e => { S.metro = e.target.checked; save(); if (S.metro) audio(); };
 $('autoTempoChk').onchange = e => { S.autoTempo = e.target.checked; sectionTempo = S.tempo; streak = 0; save(); };
 $('tempoTarget').onchange = e => { S.tempoTarget = Math.max(20, Math.min(150, +e.target.value || 100)); save(); syncUI(); };
